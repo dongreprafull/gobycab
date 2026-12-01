@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Allows plain HTTP ONLY for the temp test domain while hosting/SSL is being
+  set up. Remove the domain-config block (or the whole file + its manifest
+  reference) once the real domain has HTTPS, so release builds stay strict.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">TEMP-DOMAIN-GOES-HERE</domain>
+    </domain-config>
+</network-security-config>

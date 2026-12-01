@@ -52,6 +52,7 @@ backend once the web MVP is confirmed working. Full spec/workflow is in the
 
 ## Android app
 
-Not started yet — plan is for it to consume the same PHP endpoints once the
-web flows are confirmed. Needs a decision on native vs WebView-wrapper before
-starting (see chat).
+In `/android` — a WebView wrapper around this same website (decided over
+native, to keep one backend/codebase). See `android/README.md` for what's
+there and what's still needed (launcher icon, real domain, build-testing in
+Android Studio — this environment has no Android SDK to verify it with).
