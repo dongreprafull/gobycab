@@ -50,7 +50,7 @@ jobs:
         with:
           tag_name: latest-apk
           name: "GoByCab (latest debug build)"
-          body: "Auto-built from the latest push to main. Points at the gobycab.workhealth.co.in temp test domain."
+          body: "Auto-built from the latest push to main. Native Android app, points at the gobycab.dailysocially.com backend."
           files: android/app/build/outputs/apk/debug/app-debug.apk
           prerelease: true
         env:

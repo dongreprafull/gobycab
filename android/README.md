@@ -1,35 +1,45 @@
-# GoByCab Android (WebView wrapper)
+# GoByCab Android (native, Jetpack Compose)
 
-Thin native wrapper around the GoByCab website — same PHP backend, no
-separate API layer. Chosen so web and Android ship from one codebase while
-the business flow is still changing.
+Fully native app — Kotlin + Jetpack Compose + Material3, talking to the
+PHP/MySQL backend over a JSON REST API (`/api/...` on the same server,
+see `includes/api.php` and `api/` at the repo root) instead of loading web
+pages in a WebView. Built this way for a polished, Play-Store-ready UI
+matching the reference mockups (black + yellow theme).
 
 ## What's here
 
-- `MainActivity.kt` — WebView + file-chooser bridge (so an `<input type="file">`
-  on a page, like the vehicle-document or misuse-report upload forms, opens
-  the native picker/camera) + pull-to-refresh + WebView back-navigation.
-- `BuildConfig.BASE_URL` — single place to point the app at a domain, set in
-  `app/build.gradle.kts`. Currently `https://TEMP-DOMAIN-GOES-HERE/` as a
-  placeholder.
-- `network_security_config.xml` — allows plain HTTP for the temp domain only
-  (while SSL isn't set up yet); tighten/remove once the real domain has HTTPS.
+- `data/Api.kt`, `data/Models.kt` — Retrofit interface + request/response
+  models for every backend endpoint (OTP login, ride search/detail/create,
+  seat booking + accept/reject/cancel/complete/review, vehicle registration,
+  dues, misuse reporting).
+- `data/Session.kt` — DataStore-backed session: stores the bearer token and
+  a light cache of the logged-in user across app restarts.
+- `ui/theme/Theme.kt` — black + yellow Material3 color scheme.
+- `ui/screens/` — every screen (splash, onboarding, role picker, login/OTP,
+  home/search, search results, trip details, seat selection, booking
+  confirmation, my bookings, vehicle registration, misuse report, profile,
+  operator dashboard, add trip, platform balance / dues).
+- `ui/nav/GoByCabNav.kt` — navigation graph + the bottom-tab shell (Home,
+  My Rides, Dashboard, Profile).
+- `BuildConfig.BASE_URL` — single place the app points at a domain, set in
+  `app/build.gradle.kts`. Currently `https://gobycab.dailysocially.com/`
+  (Prafull's own domain). Swap later for the final production domain — no
+  other code change needed.
 
 ## Before this builds
 
-1. **Launcher icon is missing.** Open this folder in Android Studio and use
-   *New ▸ Image Asset* to generate `mipmap/ic_launcher` (and
-   `ic_launcher_round`) — that wasn't something I could generate here.
-2. **Set the real domain** in `app/build.gradle.kts` (`BASE_URL`) and in
-   `network_security_config.xml`, once hosting is confirmed.
-3. Needs Android Studio / an Android SDK to actually compile — this
-   environment has no Android toolchain, so the Kotlin here is written
-   carefully but not build-verified. Open it in Android Studio first and fix
-   anything Gradle flags before relying on it.
+Needs Android Studio / an Android SDK to actually compile and run — this
+environment has no Android toolchain, so the Kotlin here is written
+carefully but relies on the GitHub Actions workflow (`.github/workflows/
+build-apk.yml`) to build and catch any compile errors on push. Launcher
+icons are already generated (`mipmap/ic_launcher*`).
 
 ## Open items
 
-- Login is whatever the website's session/cookies do inside the WebView —
-  fine for v1, but if push notifications or native camera-to-upload (instead
-  of the browser's own file picker) are wanted later, that needs a thin
-  JS-bridge addition, not a rewrite.
+- OTP is dev-mode (no SMS gateway wired up yet) — the API returns the OTP
+  in its response (`dev_otp`) so the flow can be tested end-to-end; swap in
+  a real gateway (MSG91/Twilio/etc.) in `api/auth/send_otp.php` later.
+- Dues "Pay" button is a stub (marks the due cleared) until a real payment
+  method (UPI/wallet) is decided — see `api/dues/pay_stub.php`.
+- No push notifications yet (driver accept/reject, booking updates) — would
+  need FCM wiring, not a rewrite.
