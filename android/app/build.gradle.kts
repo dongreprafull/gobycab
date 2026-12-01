@@ -13,9 +13,10 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
-        // Temp test domain (gobycab.workhealth.co.in). Swap for the real
-        // domain later -- no other code change needed.
-        buildConfigField("String", "BASE_URL", "\"https://gobycab.workhealth.co.in/public/index.php\"")
+        // Temp test domain (gobycab.dailysocially.com -- Prafull's own
+        // domain, not a client's). Swap for the real domain later -- no
+        // other code change needed.
+        buildConfigField("String", "BASE_URL", "\"https://gobycab.dailysocially.com/public/index.php\"")
     }
 
     buildTypes {
