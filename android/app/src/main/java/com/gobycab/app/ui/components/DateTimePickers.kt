@@ -2,6 +2,9 @@ package com.gobycab.app.ui.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,7 +44,7 @@ fun DateField(label: String, value: String, onChange: (String) -> Unit) {
         label = { Text(label) },
         trailingIcon = {
             IconButton(onClick = { open = true }) {
-                Icon(androidx.compose.material.icons.Icons.Filled.DateRange, contentDescription = "Pick date", tint = GbcYellow)
+                Icon(Icons.Filled.DateRange, contentDescription = "Pick date", tint = GbcYellow)
             }
         },
         interactionSource = remember { MutableInteractionSource() }.also { source ->
@@ -95,7 +98,7 @@ fun TimeField(label: String, value: String, onChange: (String) -> Unit) {
         label = { Text(label) },
         trailingIcon = {
             IconButton(onClick = { open = true }) {
-                Icon(androidx.compose.material.icons.Icons.Filled.Schedule, contentDescription = "Pick time", tint = GbcYellow)
+                Icon(Icons.Filled.Schedule, contentDescription = "Pick time", tint = GbcYellow)
             }
         },
         interactionSource = remember { MutableInteractionSource() }.also { source ->
