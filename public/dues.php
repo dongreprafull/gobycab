@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'pay_s
     $dueId = (int) $_POST['due_id'];
     $stmt = $pdo->prepare("UPDATE dues SET status = 'cleared', cleared_at = NOW() WHERE id = ? AND user_id = ? AND status = 'due'");
     $stmt->execute([$dueId, $userId]);
-    $notice = 'Due clear mark ho gaya. Ab agli ride post kar sakte ho.';
+    $notice = 'Due marked as cleared. You can now post your next ride.';
 }
 
 $stmt = $pdo->prepare(

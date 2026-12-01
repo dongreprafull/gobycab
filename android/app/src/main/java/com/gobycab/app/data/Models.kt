@@ -63,6 +63,18 @@ data class CreateRideRequest(
 )
 data class CreateRideResponse(val ok: Boolean, val ride_id: Int? = null, val error: String? = null)
 
+data class UpdateRideRequest(
+    val ride_id: Int,
+    val from_city: String,
+    val to_city: String,
+    val via_stops: String?,
+    val ride_date: String,
+    val departure_time: String,
+    val price_per_seat: Double,
+)
+data class CancelRideRequest(val ride_id: Int, val reason: String)
+data class RideActionResponse(val ok: Boolean, val status: String? = null, val error: String? = null)
+
 data class CreateBookingRequest(val ride_id: Int, val seat_ids: List<Int>)
 data class CreateBookingResponse(val ok: Boolean, val booking_id: Int? = null, val total_fare: Double? = null, val error: String? = null)
 

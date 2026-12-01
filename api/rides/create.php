@@ -5,17 +5,17 @@ $userId = requireApiAuth();
 $in = jsonInput();
 
 if (isBlockedForDues($userId)) {
-    jsonError('Pichla due clear karo, tab nayi ride post kar sakte ho.', 403);
+    jsonError('Please clear your pending due before posting a new ride.', 403);
 }
 if (isBlockedForCancellationsToday($userId)) {
-    jsonError('Aaj 2 baar cancel ho chuka hai, kal try karo.', 403);
+    jsonError('You have already cancelled twice today. Please try again tomorrow.', 403);
 }
 
 $vehicleId = (int) ($in['vehicle_id'] ?? 0);
 $stmt = $pdo->prepare("SELECT * FROM vehicles WHERE id = ? AND user_id = ? AND status = 'approved'");
 $stmt->execute([$vehicleId, $userId]);
 $vehicle = $stmt->fetch();
-if (!$vehicle) jsonError('Approved vehicle select karo.', 403);
+if (!$vehicle) jsonError('Please select an approved vehicle.', 403);
 
 $fromCity = resolveCityToken($in['from_city'] ?? '');
 $toCity = resolveCityToken($in['to_city'] ?? '');
@@ -27,11 +27,11 @@ $seatsOffered = (int) ($in['seats_offered'] ?? 0);
 $maxBookable = categoryBookableSeats((int) $vehicle['category_seats']);
 
 if ($fromCity === '' || $toCity === '' || $rideDate === '' || $departureTime === '') {
-    jsonError('Saari route details bharo.');
+    jsonError('Please fill in all route details.');
 }
-if ($price <= 0) jsonError('Price per seat sahi daalo.');
+if ($price <= 0) jsonError('Please enter a valid price per seat.');
 if ($seatsOffered < 1 || $seatsOffered > $maxBookable) {
-    jsonError("Seats offered 1 se $maxBookable ke beech honi chahiye.");
+    jsonError("Seats offered must be between 1 and $maxBookable.");
 }
 
 $pdo->beginTransaction();
@@ -58,5 +58,5 @@ try {
     jsonOut(['ok' => true, 'ride_id' => $rideId]);
 } catch (Exception $e) {
     $pdo->rollBack();
-    jsonError('Ride post nahi ho payi, dobara try karo.', 500);
+    jsonError('Could not post the ride, please try again.', 500);
 }

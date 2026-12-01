@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $row = $stmt->fetch();
 
         if (!$row) {
-            $error = 'OTP galat ya expire ho gaya.';
+            $error = 'Incorrect or expired OTP.';
             $step = 'otp';
         } else {
             $pdo->prepare('UPDATE otp_requests SET verified = 1 WHERE id = ?')->execute([$row['id']]);

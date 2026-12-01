@@ -5,7 +5,7 @@ $userId = requireApiAuth();
 $in = jsonInput();
 $name = trim($in['name'] ?? '');
 $email = trim($in['email'] ?? '');
-if ($name === '') jsonError('Naam zaroori hai.');
+if ($name === '') jsonError('Name is required.');
 
 $pdo->prepare('UPDATE users SET name = ?, email = ? WHERE id = ?')->execute([$name, $email ?: null, $userId]);
 $stmt = $pdo->prepare('SELECT * FROM users WHERE id = ?');

@@ -8,7 +8,7 @@ $page = $stmt->fetch();
 
 if (!$page) {
     http_response_code(404);
-    $page = ['title' => 'Page Not Found', 'body' => '<p>Ye page abhi available nahi hai.</p>'];
+    $page = ['title' => 'Page Not Found', 'body' => '<p>This page is not available right now.</p>'];
 }
 ?>
 <!DOCTYPE html>

@@ -20,22 +20,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($action === 'accept' && $isDriver && $booking['status'] === 'pending') {
             $pdo->prepare("UPDATE bookings SET status = 'accepted' WHERE id = ?")->execute([$bookingId]);
-            $notice = 'Booking accept ho gayi.';
+            $notice = 'Booking accepted.';
         } elseif ($action === 'reject' && $isDriver && $booking['status'] === 'pending') {
             $pdo->prepare("UPDATE bookings SET status = 'rejected' WHERE id = ?")->execute([$bookingId]);
             $pdo->prepare("UPDATE ride_seats SET status = 'available', booking_id = NULL WHERE booking_id = ?")->execute([$bookingId]);
-            $notice = 'Booking reject ho gayi, seats wapas available ho gayi.';
+            $notice = 'Booking rejected, seats are available again.';
         } elseif ($action === 'cancel' && ($isDriver || $isPassenger)) {
             $reason = trim($_POST['reason'] ?? '');
             if ($reason === '') {
-                $notice = 'Cancel karne ke liye reason dena mandatory hai.';
+                $notice = 'A reason is required to cancel.';
             } else {
                 $pdo->prepare("UPDATE bookings SET status = 'cancelled', cancel_reason = ?, cancelled_by = ? WHERE id = ?")
                     ->execute([$reason, $isDriver ? 'driver' : 'passenger', $bookingId]);
                 $pdo->prepare("UPDATE ride_seats SET status = 'available', booking_id = NULL WHERE booking_id = ?")
                     ->execute([$bookingId]);
                 logCancellation($userId, $isDriver ? 'driver' : 'passenger', $reason, $bookingId, (int) $booking['ride_id']);
-                $notice = 'Booking cancel ho gayi. Aaj ' . cancellationsToday($userId) . '/2 cancellations ho chuki hain.';
+                $notice = 'Booking cancelled. You have used ' . cancellationsToday($userId) . '/2 cancellations today.';
             }
         } elseif ($action === 'complete' && $isDriver && $booking['status'] === 'accepted') {
             $pdo->prepare("UPDATE bookings SET status = 'completed' WHERE id = ?")->execute([$bookingId]);
@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare("UPDATE dues SET status = 'due' WHERE ride_id = ? AND status = 'provisional'")
                 ->execute([$booking['ride_id']]);
             $pdo->prepare("UPDATE rides SET status = 'completed' WHERE id = ?")->execute([$booking['ride_id']]);
-            $notice = 'Ride complete mark ho gayi. Rating dena na bhoolo.';
+            $notice = 'Ride marked as complete. Don\'t forget to leave a rating.';
         } elseif ($action === 'review' && ($isDriver || $isPassenger) && $booking['status'] === 'completed') {
             $rating = max(1, min(5, (int) ($_POST['rating'] ?? 0)));
             $comment = trim($_POST['comment'] ?? '');
@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare(
                 'INSERT INTO reviews (booking_id, from_user_id, to_user_id, rating, comment) VALUES (?, ?, ?, ?, ?)'
             )->execute([$bookingId, $userId, $toUserId, $rating, $comment ?: null]);
-            $notice = 'Review submit ho gaya, dhanyawad!';
+            $notice = 'Review submitted, thank you!';
         }
     }
 }

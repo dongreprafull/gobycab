@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             logAdminAction((int) $admin['id'], 'promote_admin', 'user', null, $mobile);
             $notice = "Admin role granted to $mobile.";
         } else {
-            $notice = "Mobile $mobile wala koi registered user nahi mila.";
+            $notice = "No registered user found with mobile $mobile.";
         }
         $tab = 'roles';
     } elseif ($do === 'demote_admin') {
@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare('UPDATE users SET is_admin = 0, admin_role = NULL WHERE id = ?')->execute([$userId]);
             logAdminAction((int) $admin['id'], 'demote_admin', 'user', $userId);
         } else {
-            $notice = 'Aap khud ko demote nahi kar sakte.';
+            $notice = 'You cannot demote yourself.';
         }
         $tab = 'roles';
     }

@@ -7,7 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $name = trim($_POST['name'] ?? '');
     $email = trim($_POST['email'] ?? '');
     if ($name === '') {
-        $error = 'Naam zaroori hai.';
+        $error = 'Name is required.';
     } else {
         $stmt = $pdo->prepare('UPDATE users SET name = ?, email = ? WHERE id = ?');
         $stmt->execute([$name, $email ?: null, currentUserId()]);

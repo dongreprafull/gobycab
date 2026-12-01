@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!in_array($acType, ['AC', 'NON_AC'], true)) {
         $error = 'AC ya Non-AC chuno.';
     } elseif ($vehicleNumber === '') {
-        $error = 'Gaadi number daalo.';
+        $error = 'Please enter the vehicle number.';
     } else {
         $uploadDir = __DIR__ . '/../uploads/vehicles/';
         $saved = [];
@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (!$ok) {
-            $error = 'Permit, RC, DL aur vehicle photo — sab upload karna mandatory hai.';
+            $error = 'Permit, RC, DL and vehicle photo are all required.';
         } else {
             $stmt = $pdo->prepare(
                 'INSERT INTO vehicles (user_id, vehicle_number, category_seats, ac_type, permit_doc_path, rc_doc_path, dl_doc_path, vehicle_photo_path)
@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 currentUserId(), $vehicleNumber, $category, $acType,
                 $saved['permit_doc'], $saved['rc_doc'], $saved['dl_doc'], $saved['vehicle_photo'],
             ]);
-            $success = 'Vehicle submit ho gaya. Admin verify karne ke baad "Post a Ride" unlock ho jayega.';
+            $success = 'Vehicle submitted. "Post a Ride" will unlock once the admin verifies it.';
         }
     }
 }

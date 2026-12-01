@@ -24,9 +24,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $selectedSeatIds = array_map('intval', $_POST['seat_ids'] ?? []);
 
     if (isBlockedForCancellationsToday($userId)) {
-        $error = 'Aapne aaj 2 baar cancel kiya hai, is wajah se aaj booking nahi kar sakte.';
+        $error = 'You have already cancelled twice today, so you cannot book today.';
     } elseif (!$selectedSeatIds) {
-        $error = 'Kam se kam ek seat select karo.';
+        $error = 'Please select at least one seat.';
     } else {
         $pdo->beginTransaction();
         try {
@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if (count($available) !== count($selectedSeatIds)) {
                 $pdo->rollBack();
-                $error = 'Koi seat already book ho chuki hai, page refresh karke dobara try karo.';
+                $error = 'One of the selected seats was just booked, please refresh the page and try again.';
             } else {
                 $fare = $ride['price_per_seat'] * count($selectedSeatIds);
                 $bookStmt = $pdo->prepare(
@@ -58,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } catch (Exception $e) {
             $pdo->rollBack();
-            $error = 'Booking fail ho gayi, dobara try karo.';
+            $error = 'Booking failed, please try again.';
         }
     }
     // refresh seats after any failed attempt

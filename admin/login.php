@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $pdo->prepare('SELECT id FROM users WHERE mobile = ? AND is_admin = 1');
             $stmt->execute([$mobile]);
             if (!$stmt->fetch()) {
-                $error = 'Yeh mobile number kisi admin account se linked nahi hai.';
+                $error = 'This mobile number is not linked to any admin account.';
             } else {
                 $otp = (string) random_int(100000, 999999);
                 $pdo->prepare('INSERT INTO otp_requests (mobile, otp_code, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE))')
@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $row = $stmt->fetch();
 
         if (!$row) {
-            $error = 'OTP galat ya expire ho gaya.';
+            $error = 'Incorrect or expired OTP.';
             $step = 'otp';
         } else {
             $pdo->prepare('UPDATE otp_requests SET verified = 1 WHERE id = ?')->execute([$row['id']]);
@@ -49,9 +49,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute([$mobile]);
             $admin = $stmt->fetch();
             if (!$admin) {
-                $error = 'Admin account nahi mila.';
+                $error = 'Admin account not found.';
             } elseif ($admin['is_suspended']) {
-                $error = 'Yeh admin account suspend hai.';
+                $error = 'This admin account is suspended.';
             } else {
                 $_SESSION['user_id'] = (int) $admin['id'];
                 unset($_SESSION['admin_pending_mobile'], $_SESSION['admin_dev_otp_preview']);

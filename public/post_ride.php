@@ -36,13 +36,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blockedForDues && !$blockedForCan
     $maxBookable = $vehicle ? categoryBookableSeats((int) $vehicle['category_seats']) : 0;
 
     if (!$vehicle) {
-        $error = 'Vehicle select karo.';
+        $error = 'Please select a vehicle.';
     } elseif ($fromCity === '' || $toCity === '' || $rideDate === '' || $departureTime === '') {
-        $error = 'Saari route details bharo.';
+        $error = 'Please fill in all route details.';
     } elseif ($price <= 0) {
-        $error = 'Price per seat sahi daalo.';
+        $error = 'Please enter a valid price per seat.';
     } elseif ($seatsOffered < 1 || $seatsOffered > $maxBookable) {
-        $error = "Seats offered 1 se $maxBookable ke beech honi chahiye (is category ki max bookable seats).";
+        $error = "Seats offered must be between 1 and $maxBookable (this category's max bookable seats).";
     } else {
         $pdo->beginTransaction();
         try {
@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blockedForDues && !$blockedForCan
             redirect('/public/my_bookings.php?posted=1');
         } catch (Exception $e) {
             $pdo->rollBack();
-            $error = 'Ride post nahi ho payi, dobara try karo.';
+            $error = 'Could not post the ride, please try again.';
         }
     }
 }

@@ -10,14 +10,14 @@ $acType = $_POST['ac_type'] ?? '';
 
 if (!in_array($category, [4, 6, 7, 8], true)) jsonError('Valid car category chuno (4/6/7/8 seater).');
 if (!in_array($acType, ['AC', 'NON_AC'], true)) jsonError('AC ya Non-AC chuno.');
-if ($vehicleNumber === '') jsonError('Gaadi number daalo.');
+if ($vehicleNumber === '') jsonError('Please enter the vehicle number.');
 
 $uploadDir = __DIR__ . '/../../uploads/vehicles/';
 $saved = [];
 $required = ['permit_doc', 'rc_doc', 'dl_doc', 'vehicle_photo'];
 foreach ($required as $field) {
     if (empty($_FILES[$field]['tmp_name']) || $_FILES[$field]['error'] !== UPLOAD_ERR_OK) {
-        jsonError('Permit, RC, DL aur vehicle photo — sab upload karna mandatory hai.');
+        jsonError('Permit, RC, DL and vehicle photo are all required.');
     }
     $ext = pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION);
     $fname = uniqid($field . '_', true) . '.' . preg_replace('/[^a-zA-Z0-9]/', '', $ext);

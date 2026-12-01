@@ -83,10 +83,10 @@ fun MyBookingsScreen(session: Session, refreshKey: Int, onOpenChat: (Int) -> Uni
         }
         when {
             loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = GbcYellow) }
-            error != null -> EmptyState(error ?: "Kuch gadbad hui.")
+            error != null -> EmptyState(error ?: "Something went wrong.")
             tab == 0 -> {
                 val list = data?.as_passenger.orEmpty()
-                if (list.isEmpty()) EmptyState("Abhi koi seat book nahi ki.")
+                if (list.isEmpty()) EmptyState("You haven't booked any seats yet.")
                 else LazyColumn(Modifier.padding(16.dp)) {
                     items(list) { b ->
                         PassengerBookingCard(b, onCancel = { reasonDialogFor = b.id }, onChat = { onOpenChat(b.id) }, onReview = { rating, comment ->
@@ -101,7 +101,7 @@ fun MyBookingsScreen(session: Session, refreshKey: Int, onOpenChat: (Int) -> Uni
             }
             else -> {
                 val list = data?.as_driver.orEmpty()
-                if (list.isEmpty()) EmptyState("Abhi koi ride post nahi ki.")
+                if (list.isEmpty()) EmptyState("You haven't posted any rides yet.")
                 else LazyColumn(Modifier.padding(16.dp)) {
                     items(list) { r ->
                         DriverRideCard(r, onAction = { bookingId, action ->
@@ -173,7 +173,7 @@ private fun DriverRideCard(r: com.gobycab.app.data.MyRide, onAction: (Int, Strin
             }
             Text("${r.ride_date} · ${r.departure_time}", color = GbcMuted, fontSize = 12.sp)
             if (r.bookings.isEmpty()) {
-                Text("Abhi koi booking nahi.", color = GbcMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                Text("No bookings yet.", color = GbcMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
             }
             r.bookings.forEach { b ->
                 Spacer(Modifier.height(8.dp))
@@ -217,14 +217,14 @@ private fun SmallActionButton(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CancelReasonDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+fun CancelReasonDialog(title: String = "Cancellation reason", onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var reason by remember { mutableStateOf("") }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = GbcSurface,
-        title = { Text("Cancellation reason", color = Color.White) },
+        title = { Text(title, color = Color.White) },
         text = {
-            OutlinedTextField(value = reason, onValueChange = { reason = it }, placeholder = { Text("Reason likhna mandatory hai") }, colors = fieldColors())
+            OutlinedTextField(value = reason, onValueChange = { reason = it }, placeholder = { Text("A reason is required") }, colors = fieldColors())
         },
         confirmButton = {
             androidx.compose.material3.TextButton(onClick = { if (reason.isNotBlank()) onConfirm(reason) }) { Text("Confirm Cancel", color = GbcYellow) }
@@ -306,8 +306,8 @@ fun ReportVehicleScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit
             Spacer(Modifier.height(14.dp))
             if (error != null) Text(error ?: "", color = MaterialTheme.colorScheme.error)
             PrimaryButton("Submit Report", loading = loading, onClick = {
-                if (vehicleNumber.isBlank()) { error = "Gaadi number daalo."; return@PrimaryButton }
-                if (photoFile == null) { error = "Gaadi ki photo upload karo."; return@PrimaryButton }
+                if (vehicleNumber.isBlank()) { error = "Please enter the vehicle number."; return@PrimaryButton }
+                if (photoFile == null) { error = "Please upload a photo of the vehicle."; return@PrimaryButton }
                 loading = true
                 scope.launch {
                     val result = safeApiCall {

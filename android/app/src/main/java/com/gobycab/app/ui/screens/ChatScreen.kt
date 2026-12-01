@@ -113,7 +113,7 @@ fun ChatScreen(session: Session, bookingId: Int, onBack: () -> Unit) {
                 )
             } else if (requestedByMe) {
                 Box(Modifier.fillMaxWidth().padding(12.dp)) {
-                    Text("Phone number request bheji gayi, approval ka wait karo.", color = GbcMuted, fontSize = 12.sp)
+                    Text("Phone number request sent, waiting for approval.", color = GbcMuted, fontSize = 12.sp)
                 }
             }
             "none", "declined" -> Box(Modifier.fillMaxWidth().padding(12.dp)) {
@@ -240,8 +240,8 @@ fun InboxScreen(session: com.gobycab.app.data.Session, onOpenChat: (Int) -> Unit
         Text("Inbox", color = Color.White, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.padding(20.dp))
         when {
             loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = GbcYellow) }
-            error != null -> com.gobycab.app.ui.components.EmptyState(error ?: "Kuch gadbad hui.")
-            threads.isEmpty() -> com.gobycab.app.ui.components.EmptyState("Abhi koi conversation nahi hai. Booking ke baad yahan chat dikhegi.")
+            error != null -> com.gobycab.app.ui.components.EmptyState(error ?: "Something went wrong.")
+            threads.isEmpty() -> com.gobycab.app.ui.components.EmptyState("No conversations yet. Chats will appear here after a booking.")
             else -> LazyColumn(modifier = Modifier.padding(horizontal = 16.dp)) {
                 items(threads) { t ->
                     Card(

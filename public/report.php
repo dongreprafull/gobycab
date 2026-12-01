@@ -14,9 +14,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $reporterContact = trim($_POST['reporter_contact'] ?? '');
 
     if ($vehicleNumber === '') {
-        $error = 'Gaadi number daalo.';
+        $error = 'Please enter the vehicle number.';
     } elseif (empty($_FILES['photo']['tmp_name']) || $_FILES['photo']['error'] !== UPLOAD_ERR_OK) {
-        $error = 'Gaadi ki photo upload karo.';
+        $error = 'Please upload a photo of the vehicle.';
     } else {
         $ext = pathinfo($_FILES['photo']['name'], PATHINFO_EXTENSION);
         $fname = uniqid('report_', true) . '.' . preg_replace('/[^a-zA-Z0-9]/', '', $ext);
@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // @ suppresses a warning if the server has no mail transport configured yet.
         @mail($adminEmail, 'GoByCab misuse report: ' . $vehicleNumber, $body);
 
-        $success = 'Report submit ho gayi. Dhanyawad, hum isko review karenge.';
+        $success = 'Report submitted. Thank you, we will review it.';
     }
 }
 ?>

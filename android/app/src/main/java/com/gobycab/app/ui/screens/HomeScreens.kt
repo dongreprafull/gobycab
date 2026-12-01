@@ -260,8 +260,8 @@ fun SearchResultsScreen(
         TopBarRow(title = "$from → $to".ifBlank { "Search Results" } + " · $seats seat${if (seats > 1) "s" else ""}", onBack = onBack)
         when {
             loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = GbcYellow) }
-            error != null -> EmptyState(error ?: "Kuch gadbad hui.")
-            rides.isEmpty() -> EmptyState("Koi ride nahi mili. Baad mein try karo ya khud post karo.")
+            error != null -> EmptyState(error ?: "Something went wrong.")
+            rides.isEmpty() -> EmptyState("No rides found. Try again later, or post one yourself.")
             else -> LazyColumn(modifier = Modifier.padding(horizontal = 16.dp)) {
                 items(rides) { ride -> RideCard(ride) { onOpenRide(ride.id) }; Spacer(Modifier.height(12.dp)) }
             }
@@ -410,7 +410,7 @@ fun BookingConfirmedScreen(bookingId: Int, fare: Double, onDone: () -> Unit) {
         SuccessTick()
         Spacer(Modifier.height(16.dp))
         Text("Booking Requested!", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text("Driver ke accept karne ka wait karo.", color = GbcMuted, modifier = Modifier.padding(top = 6.dp, bottom = 20.dp))
+        Text("Waiting for the driver to accept your request.", color = GbcMuted, modifier = Modifier.padding(top = 6.dp, bottom = 20.dp))
         Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = GbcSurface), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Booking ID", color = GbcMuted); Text("GBC$bookingId", color = Color.White, fontWeight = FontWeight.Bold) }

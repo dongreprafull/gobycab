@@ -55,6 +55,7 @@ private object Routes {
     const val ADD_VEHICLE = "add_vehicle"
     const val REPORT_VEHICLE = "report_vehicle"
     const val ADD_TRIP = "add_trip"
+    const val EDIT_TRIP = "edit_trip/{rideId}"
     const val DUES = "dues"
     const val CHAT = "chat/{bookingId}"
 }
@@ -154,6 +155,15 @@ fun GoByCabNavHost(session: Session) {
                 onBack = { navController.popBackStack() },
                 onPosted = { navController.popBackStack() },
                 onNeedsVehicle = { navController.navigate(Routes.ADD_VEHICLE) },
+            )
+        }
+        composable(Routes.EDIT_TRIP, arguments = listOf(navArgument("rideId") { type = NavType.IntType })) { entry ->
+            val rideId = entry.arguments?.getInt("rideId") ?: 0
+            EditTripScreen(
+                session,
+                rideId = rideId,
+                onBack = { navController.popBackStack() },
+                onSaved = { navController.popBackStack() },
             )
         }
         composable(Routes.DUES) {
@@ -265,6 +275,7 @@ private fun MainShell(session: Session, rootNav: NavHostController) {
                     bookingsRefreshKey,
                     onOpenChat = { bookingId -> rootNav.navigate("chat/$bookingId") },
                     onAddTrip = { rootNav.navigate(Routes.ADD_TRIP) },
+                    onEditTrip = { rideId -> rootNav.navigate("edit_trip/$rideId") },
                 )
                 3 -> InboxScreen(session, onOpenChat = { bookingId -> rootNav.navigate("chat/$bookingId") })
                 4 -> ProfileScreen(
@@ -289,6 +300,7 @@ private fun YourRidesScreen(
     refreshKey: Int,
     onOpenChat: (Int) -> Unit,
     onAddTrip: () -> Unit,
+    onEditTrip: (Int) -> Unit,
 ) {
     var mode by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
@@ -307,7 +319,7 @@ private fun YourRidesScreen(
             if (mode == 0) {
                 MyBookingsScreen(session, refreshKey, onOpenChat = onOpenChat)
             } else {
-                OperatorDashboardScreen(session, onAddTrip = onAddTrip)
+                OperatorDashboardScreen(session, onAddTrip = onAddTrip, onEditTrip = onEditTrip)
             }
         }
     }

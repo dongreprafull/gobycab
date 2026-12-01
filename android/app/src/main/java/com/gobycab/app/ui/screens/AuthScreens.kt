@@ -214,7 +214,7 @@ fun LoginScreen(session: Session, onLoggedIn: (needsProfile: Boolean) -> Unit) {
                                     onLoggedIn(!resp.user.profile_complete)
                                 }
                             } else {
-                                error = resp.error ?: "OTP galat ya expire ho gaya."
+                                error = resp.error ?: "Incorrect or expired OTP."
                             }
                         }.onFailure { error = it.message }
                     }
@@ -244,7 +244,7 @@ fun CompleteProfileScreen(session: Session, onDone: () -> Unit) {
             OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email (optional)") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(18.dp))
             PrimaryButton("Save & Continue", loading = loading, onClick = {
-                if (name.isBlank()) { error = "Naam zaroori hai."; return@PrimaryButton }
+                if (name.isBlank()) { error = "Name is required."; return@PrimaryButton }
                 loading = true
                 scope.launch {
                     val result = safeApiCall { api.completeProfile(CompleteProfileRequest(name, email.ifBlank { null })) }

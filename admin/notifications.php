@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $targetMobile = trim($_POST['target_mobile'] ?? '');
 
     if ($title === '' || $message === '') {
-        $notice = 'Title aur message dono bharo.';
+        $notice = 'Please fill in both title and message.';
     } else {
         $targetUserId = null;
         if ($audience === 'single') {

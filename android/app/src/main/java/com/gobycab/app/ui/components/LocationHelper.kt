@@ -55,13 +55,13 @@ fun UseCurrentLocationButton(
                 val hasCoarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 if (!hasFine && !hasCoarse) {
                     loading = false
-                    onError("Location permission zaroori hai.")
+                    onError("Location permission is required.")
                     return@launch
                 }
                 val location = fused.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null).await()
                 if (location == null) {
                     loading = false
-                    onError("Location nahi mil paayi. GPS on karke try karo.")
+                    onError("Could not get your location. Please turn on GPS and try again.")
                     return@launch
                 }
                 val point = GeoPoint(location.latitude, location.longitude)
@@ -69,13 +69,13 @@ fun UseCurrentLocationButton(
                 val result = runCatching { nominatim.reverse(location.latitude, location.longitude) }.getOrNull()
                 val label = result?.address?.bestLabel() ?: result?.display_name
                 loading = false
-                if (label != null) onResolved(label, point) else onError("Location se shahar pata nahi chala.")
+                if (label != null) onResolved(label, point) else onError("Could not determine the city for your location.")
             } catch (e: SecurityException) {
                 loading = false
-                onError("Location permission zaroori hai.")
+                onError("Location permission is required.")
             } catch (e: Exception) {
                 loading = false
-                onError(e.message ?: "Location fetch fail ho gaya.")
+                onError(e.message ?: "Could not fetch your location.")
             }
         }
     }
@@ -83,7 +83,7 @@ fun UseCurrentLocationButton(
     val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { granted ->
-        if (granted.values.any { it }) fetchLocation() else onError("Location permission zaroori hai.")
+        if (granted.values.any { it }) fetchLocation() else onError("Location permission is required.")
     }
 
     TextButton(

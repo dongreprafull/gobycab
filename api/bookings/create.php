@@ -7,9 +7,9 @@ $rideId = (int) ($in['ride_id'] ?? 0);
 $seatIds = array_map('intval', $in['seat_ids'] ?? []);
 
 if (isBlockedForCancellationsToday($userId)) {
-    jsonError('Aaj 2 baar cancel ho chuka hai, aaj booking nahi kar sakte.', 403);
+    jsonError('You have already cancelled twice today, so you cannot book today.', 403);
 }
-if (!$seatIds) jsonError('Kam se kam ek seat select karo.');
+if (!$seatIds) jsonError('Please select at least one seat.');
 
 $stmt = $pdo->prepare('SELECT * FROM rides WHERE id = ?');
 $stmt->execute([$rideId]);
@@ -27,7 +27,7 @@ try {
 
     if (count($available) !== count($seatIds)) {
         $pdo->rollBack();
-        jsonError('Koi seat already book ho chuki hai, refresh karke dobara try karo.', 409);
+        jsonError('One of the selected seats was just booked, please refresh and try again.', 409);
     }
 
     $fare = $ride['price_per_seat'] * count($seatIds);
@@ -44,5 +44,5 @@ try {
     jsonOut(['ok' => true, 'booking_id' => $bookingId, 'total_fare' => (float) $fare]);
 } catch (Exception $e) {
     $pdo->rollBack();
-    jsonError('Booking fail ho gayi, dobara try karo.', 500);
+    jsonError('Booking failed, please try again.', 500);
 }

@@ -40,9 +40,9 @@ $threads = array_map(function ($row) use ($userId) {
         'ride_date' => $row['ride_date'],
         'other_name' => $isDriver ? ($row['passenger_name'] ?: $row['passenger_mobile']) : ($row['driver_name'] ?: $row['driver_mobile']),
         'last_message' => $row['last_kind'] === 'text' ? $row['last_message'] : match ($row['last_kind']) {
-            'phone_request' => 'Phone number request bheja gaya.',
-            'phone_approved' => 'Phone number share ho gaya.',
-            'phone_declined' => 'Phone number request decline ki gayi.',
+            'phone_request' => 'Phone number request sent.',
+            'phone_approved' => 'Phone number shared.',
+            'phone_declined' => 'Phone number request declined.',
             default => null,
         },
         'last_at' => $row['last_at'],

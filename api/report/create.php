@@ -9,9 +9,9 @@ $description = trim($_POST['description'] ?? '');
 $reporterName = trim($_POST['reporter_name'] ?? '');
 $reporterContact = trim($_POST['reporter_contact'] ?? '');
 
-if ($vehicleNumber === '') jsonError('Gaadi number daalo.');
+if ($vehicleNumber === '') jsonError('Please enter the vehicle number.');
 if (empty($_FILES['photo']['tmp_name']) || $_FILES['photo']['error'] !== UPLOAD_ERR_OK) {
-    jsonError('Gaadi ki photo upload karo.');
+    jsonError('Please upload a photo of the vehicle.');
 }
 
 $ext = pathinfo($_FILES['photo']['name'], PATHINFO_EXTENSION);

@@ -12,8 +12,8 @@ ensureChatTables();
 $stmt = $pdo->prepare('SELECT * FROM phone_share WHERE booking_id = ?');
 $stmt->execute([$bookingId]);
 $share = $stmt->fetch();
-if (!$share || $share['status'] !== 'requested') jsonError('Koi pending request nahi hai.', 409);
-if ((int) $share['requested_by'] === $userId) jsonError('Apni khud ki request approve nahi kar sakte.', 403);
+if (!$share || $share['status'] !== 'requested') jsonError('There is no pending request.', 409);
+if ((int) $share['requested_by'] === $userId) jsonError('You cannot approve your own request.', 403);
 
 $newStatus = $approve ? 'approved' : 'declined';
 $pdo->prepare('UPDATE phone_share SET status = ? WHERE booking_id = ?')->execute([$newStatus, $bookingId]);

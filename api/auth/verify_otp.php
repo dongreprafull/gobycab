@@ -11,7 +11,7 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute([$mobile, $otp]);
 $row = $stmt->fetch();
-if (!$row) jsonError('OTP galat ya expire ho gaya.');
+if (!$row) jsonError('Incorrect or expired OTP.');
 
 $pdo->prepare('UPDATE otp_requests SET verified = 1 WHERE id = ?')->execute([$row['id']]);
 

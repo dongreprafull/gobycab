@@ -33,7 +33,7 @@ switch ($action) {
 
     case 'cancel':
         $reason = trim($in['reason'] ?? '');
-        if ($reason === '') jsonError('Cancel reason mandatory hai.');
+        if ($reason === '') jsonError('A cancellation reason is required.');
         $pdo->prepare("UPDATE bookings SET status = 'cancelled', cancel_reason = ?, cancelled_by = ? WHERE id = ?")
             ->execute([$reason, $isDriver ? 'driver' : 'passenger', $bookingId]);
         $pdo->prepare("UPDATE ride_seats SET status = 'available', booking_id = NULL WHERE booking_id = ?")->execute([$bookingId]);

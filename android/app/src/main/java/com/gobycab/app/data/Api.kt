@@ -53,6 +53,12 @@ interface GoByCabApi {
     @POST("api/rides/create.php")
     suspend fun createRide(@Body body: CreateRideRequest): CreateRideResponse
 
+    @POST("api/rides/update.php")
+    suspend fun updateRide(@Body body: UpdateRideRequest): RideActionResponse
+
+    @POST("api/rides/cancel.php")
+    suspend fun cancelRide(@Body body: CancelRideRequest): RideActionResponse
+
     @POST("api/bookings/create.php")
     suspend fun createBooking(@Body body: CreateBookingRequest): CreateBookingResponse
 
@@ -220,8 +226,8 @@ suspend fun <T> safeApiCall(call: suspend () -> T): Result<T> {
         val msg = try {
             com.google.gson.JsonParser.parseString(body).asJsonObject.get("error")?.asString
         } catch (_: Exception) { null }
-        Result.failure(ApiException(msg ?: "Server error (${e.code()}). Dobara try karo."))
+        Result.failure(ApiException(msg ?: "Server error (${e.code()}). Please try again."))
     } catch (e: Exception) {
-        Result.failure(ApiException(e.message ?: "Network error. Internet check karo."))
+        Result.failure(ApiException(e.message ?: "Network error. Please check your internet connection."))
     }
 }
