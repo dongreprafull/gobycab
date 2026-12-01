@@ -1,0 +1,131 @@
+<?php
+require_once __DIR__ . '/../includes/functions.php';
+requireLogin();
+
+$userId = currentUserId();
+$user = currentUser();
+$error = '';
+
+// Gate 1: must have an admin-approved vehicle
+$stmt = $pdo->prepare("SELECT * FROM vehicles WHERE user_id = ? AND status = 'approved'");
+$stmt->execute([$userId]);
+$vehicles = $stmt->fetchAll();
+
+// Gate 2: dues must be clear (section 7 of the workflow doc)
+$blockedForDues = isBlockedForDues($userId);
+$dueAmount = pendingDueAmount($userId);
+
+// Gate 3: 2 cancellations today => blocked for today
+$blockedForCancellations = isBlockedForCancellationsToday($userId);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blockedForDues && !$blockedForCancellations && $vehicles) {
+    $vehicleId = (int) $_POST['vehicle_id'];
+    $vehicle = null;
+    foreach ($vehicles as $v) {
+        if ((int) $v['id'] === $vehicleId) { $vehicle = $v; break; }
+    }
+
+    $fromCity = trim($_POST['from_city'] ?? '');
+    $toCity = trim($_POST['to_city'] ?? '');
+    $viaStops = trim($_POST['via_stops'] ?? '');
+    $rideDate = $_POST['ride_date'] ?? '';
+    $departureTime = $_POST['departure_time'] ?? '';
+    $price = (float) ($_POST['price_per_seat'] ?? 0);
+    $seatsOffered = (int) ($_POST['seats_offered'] ?? 0);
+
+    $maxBookable = $vehicle ? categoryBookableSeats((int) $vehicle['category_seats']) : 0;
+
+    if (!$vehicle) {
+        $error = 'Vehicle select karo.';
+    } elseif ($fromCity === '' || $toCity === '' || $rideDate === '' || $departureTime === '') {
+        $error = 'Saari route details bharo.';
+    } elseif ($price <= 0) {
+        $error = 'Price per seat sahi daalo.';
+    } elseif ($seatsOffered < 1 || $seatsOffered > $maxBookable) {
+        $error = "Seats offered 1 se $maxBookable ke beech honi chahiye (is category ki max bookable seats).";
+    } else {
+        $pdo->beginTransaction();
+        try {
+            $stmt = $pdo->prepare(
+                'INSERT INTO rides (driver_id, vehicle_id, from_city, to_city, via_stops, ride_date, departure_time, price_per_seat, seats_offered)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $stmt->execute([$userId, $vehicleId, $fromCity, $toCity, $viaStops ?: null, $rideDate, $departureTime, $price, $seatsOffered]);
+            $rideId = (int) $pdo->lastInsertId();
+
+            $labels = seatLabels($seatsOffered);
+            $seatStmt = $pdo->prepare('INSERT INTO ride_seats (ride_id, seat_label, status) VALUES (?, ?, \'available\')');
+            foreach ($labels as $label) {
+                $seatStmt->execute([$rideId, $label]);
+            }
+
+            // Hidden per-seat charge (admin on/off switch). Default OFF until admin enables it.
+            if (perSeatChargeEnabled()) {
+                $rate = perSeatChargeRate();
+                $amount = $rate * $seatsOffered;
+                $dueStmt = $pdo->prepare(
+                    "INSERT INTO dues (user_id, ride_id, seats, rate, amount, status) VALUES (?, ?, ?, ?, ?, 'provisional')"
+                );
+                $dueStmt->execute([$userId, $rideId, $seatsOffered, $rate, $amount]);
+            }
+
+            $pdo->commit();
+            redirect('/public/my_bookings.php?posted=1');
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            $error = 'Ride post nahi ho payi, dobara try karo.';
+        }
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Post a Ride - GoByCab</title><link rel="stylesheet" href="/assets/css/style.css"></head>
+<body>
+<?php include __DIR__ . '/_nav.php'; ?>
+<div class="card">
+    <h1>Ride Post Karo</h1>
+
+    <?php if ($blockedForDues): ?>
+        <p class="error">Aapka pichla due <strong>&#8377;<?= number_format($dueAmount, 2) ?></strong> clear nahi hua hai.
+        Jab tak due clear nahi hota, nayi ride post nahi kar sakte.
+        <a href="/public/dues.php">Clear due for next ride &rarr;</a></p>
+    <?php elseif ($blockedForCancellations): ?>
+        <p class="error">Aapne aaj 2 baar cancel kiya hai. Is wajah se aaj koi nayi ride post nahi kar sakte.
+        Kal phir se try karo.</p>
+    <?php elseif (!$vehicles): ?>
+        <p class="error">Koi approved tourist-permit vehicle nahi mili aapke account mein.
+        <a href="/public/add_vehicle.php">Vehicle register karo</a> aur admin verification ka wait karo.</p>
+    <?php else: ?>
+        <?php if ($error): ?><p class="error"><?= h($error) ?></p><?php endif; ?>
+        <form method="post">
+            <label>Vehicle</label>
+            <select name="vehicle_id" required>
+                <?php foreach ($vehicles as $v): ?>
+                    <option value="<?= $v['id'] ?>">
+                        <?= h($v['vehicle_number']) ?> &mdash; <?= $v['category_seats'] ?>-Seater, <?= $v['ac_type'] === 'AC' ? 'AC' : 'Non-AC' ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+
+            <label>From city</label>
+            <input type="text" name="from_city" required>
+            <label>To city</label>
+            <input type="text" name="to_city" required>
+            <label>Via stops (optional)</label>
+            <input type="text" name="via_stops">
+            <label>Date</label>
+            <input type="date" name="ride_date" required>
+            <label>Departure time</label>
+            <input type="time" name="departure_time" required>
+            <label>Price per seat (&#8377;)</label>
+            <input type="number" step="0.01" name="price_per_seat" required>
+            <label>Seats offering</label>
+            <input type="number" name="seats_offered" min="1" required>
+
+            <button type="submit">Post Ride</button>
+        </form>
+    <?php endif; ?>
+</div>
+</body>
+</html>

@@ -1,0 +1,48 @@
+:root {
+    --primary: #0b6e4f;
+    --accent: #ffb703;
+    --error: #c0392b;
+    --success: #1e8449;
+    --muted: #6b7280;
+    --border: #e2e5e9;
+}
+* { box-sizing: border-box; }
+body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; background: #f7f8fa; color: #1a1a1a; }
+.nav { display: flex; align-items: center; gap: 16px; padding: 14px 24px; background: var(--primary); color: #fff; flex-wrap: wrap; }
+.nav a { color: #fff; text-decoration: none; font-size: 14px; }
+.nav .brand { font-weight: 700; font-size: 18px; margin-right: 8px; }
+.nav-user { margin-left: auto; font-size: 13px; opacity: .9; }
+.card { max-width: 760px; margin: 20px auto; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 24px; }
+.auth-card { max-width: 380px; text-align: center; }
+h1 { margin-top: 0; font-size: 22px; }
+.muted { color: var(--muted); font-size: 14px; }
+.error { color: var(--error); font-weight: 600; }
+.success { color: var(--success); font-weight: 600; }
+.notice { background: #eaf7ee; border-color: #cdeedb; }
+.dev-note { font-size: 12px; color: #b8860b; background: #fff7e0; padding: 8px; border-radius: 6px; }
+label { display: block; margin: 12px 0 4px; font-size: 13px; font-weight: 600; }
+input, select, textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
+button { margin-top: 14px; padding: 9px 16px; border: none; border-radius: 6px; background: var(--primary); color: #fff; font-weight: 600; cursor: pointer; font-size: 14px; }
+button:hover { opacity: .92; }
+.inline-form { display: inline-flex; gap: 6px; align-items: center; margin: 6px 6px 0 0; }
+.inline-form input, .inline-form select { width: auto; }
+.inline-form button { margin-top: 0; }
+.search-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.search-form input { width: auto; flex: 1; min-width: 120px; }
+.ride-list { max-width: 760px; margin: 0 auto 40px; display: grid; gap: 12px; }
+.ride-card { display: block; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; text-decoration: none; color: inherit; }
+.ride-card:hover { border-color: var(--primary); }
+.ride-route { font-weight: 700; font-size: 16px; }
+.ride-meta { color: var(--muted); font-size: 13px; margin: 4px 0; }
+.ride-price { font-weight: 700; color: var(--primary); }
+.ride-driver { font-size: 13px; color: var(--muted); }
+.ride-card-static { border-top: 1px solid var(--border); padding: 12px 0; }
+.booking-row { border-top: 1px dashed var(--border); padding: 8px 0; font-size: 14px; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+.badge-ac { background: #dbeafe; color: #1e40af; }
+.badge-nonac { background: #f1f1f1; color: #555; }
+.seat-map { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.seat { display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 8px; border: 2px solid; font-weight: 700; cursor: pointer; }
+.seat input { display: none; }
+.seat-available { background: #e6f7ec; border-color: #2ecc71; color: #166534; }
+.seat-taken { background: #ececec; border-color: #ccc; color: #999; cursor: not-allowed; }

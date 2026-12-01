@@ -1,0 +1,7 @@
+/uploads/vehicles/*
+!/uploads/vehicles/.gitkeep
+/uploads/reports/*
+!/uploads/reports/.gitkeep
+includes/db.local.php
+.env
+*.log

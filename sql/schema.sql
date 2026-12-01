@@ -1,0 +1,174 @@
+-- GoByCab database schema
+-- Tourist-vehicle-only carpooling platform (web + android, shared backend)
+
+CREATE DATABASE IF NOT EXISTS gobycab CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE gobycab;
+
+-- ---------------------------------------------------------------
+-- Users (single login, dual role: can post rides AND book rides)
+-- ---------------------------------------------------------------
+CREATE TABLE users (
+    id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name            VARCHAR(120) NOT NULL,
+    mobile          VARCHAR(15) NOT NULL UNIQUE,
+    email           VARCHAR(150) NULL,
+    password_hash   VARCHAR(255) NOT NULL,
+    photo_path      VARCHAR(255) NULL,
+    is_admin        TINYINT(1) NOT NULL DEFAULT 0,
+    can_post_rides  TINYINT(1) NOT NULL DEFAULT 0,  -- true only after a vehicle is admin-approved
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE otp_requests (
+    id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    mobile      VARCHAR(15) NOT NULL,
+    otp_code    VARCHAR(6) NOT NULL,
+    expires_at  DATETIME NOT NULL,
+    verified    TINYINT(1) NOT NULL DEFAULT 0,
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
+-- Vehicles: tourist-permit vehicles only. Category fixes the seat map.
+-- ---------------------------------------------------------------
+CREATE TABLE vehicles (
+    id                  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id             INT UNSIGNED NOT NULL,
+    vehicle_number      VARCHAR(20) NOT NULL,
+    category_seats      TINYINT UNSIGNED NOT NULL,     -- 4, 6, 7, or 8
+    ac_type             ENUM('AC','NON_AC') NOT NULL,
+    permit_doc_path     VARCHAR(255) NOT NULL,          -- tourist permit certificate (RTO)
+    rc_doc_path         VARCHAR(255) NOT NULL,
+    dl_doc_path         VARCHAR(255) NOT NULL,
+    vehicle_photo_path  VARCHAR(255) NOT NULL,
+    status              ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+    rejection_reason    VARCHAR(255) NULL,
+    created_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reviewed_at         DATETIME NULL,
+    CONSTRAINT fk_vehicles_user FOREIGN KEY (user_id) REFERENCES users(id),
+    CONSTRAINT chk_category_seats CHECK (category_seats IN (4,6,7,8))
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
+-- Rides posted by a verified driver/owner
+-- ---------------------------------------------------------------
+CREATE TABLE rides (
+    id                  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    driver_id           INT UNSIGNED NOT NULL,
+    vehicle_id          INT UNSIGNED NOT NULL,
+    from_city           VARCHAR(120) NOT NULL,
+    to_city             VARCHAR(120) NOT NULL,
+    via_stops           VARCHAR(255) NULL,
+    ride_date           DATE NOT NULL,
+    departure_time      TIME NOT NULL,
+    price_per_seat      DECIMAL(10,2) NOT NULL,
+    seats_offered        TINYINT UNSIGNED NOT NULL,      -- how many of the bookable seats the driver is offering
+    status              ENUM('live','full','completed','cancelled') NOT NULL DEFAULT 'live',
+    cancel_reason       VARCHAR(255) NULL,
+    created_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_rides_driver FOREIGN KEY (driver_id) REFERENCES users(id),
+    CONSTRAINT fk_rides_vehicle FOREIGN KEY (vehicle_id) REFERENCES vehicles(id)
+) ENGINE=InnoDB;
+
+-- One row per physical seat in the ride (bus-booking style seat map)
+CREATE TABLE ride_seats (
+    id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ride_id     INT UNSIGNED NOT NULL,
+    seat_label  VARCHAR(5) NOT NULL,               -- e.g. S1, S2, S3
+    status      ENUM('available','booked','blocked') NOT NULL DEFAULT 'available',
+    booking_id  INT UNSIGNED NULL,                  -- set once booked
+    CONSTRAINT fk_seats_ride FOREIGN KEY (ride_id) REFERENCES rides(id)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
+-- Bookings (a passenger booking 1+ seats on a ride)
+-- ---------------------------------------------------------------
+CREATE TABLE bookings (
+    id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ride_id         INT UNSIGNED NOT NULL,
+    passenger_id    INT UNSIGNED NOT NULL,
+    seats_booked    TINYINT UNSIGNED NOT NULL,
+    total_fare      DECIMAL(10,2) NOT NULL,
+    status          ENUM('pending','accepted','rejected','cancelled','completed') NOT NULL DEFAULT 'pending',
+    cancel_reason   VARCHAR(255) NULL,
+    cancelled_by    ENUM('driver','passenger') NULL,
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_bookings_ride FOREIGN KEY (ride_id) REFERENCES rides(id),
+    CONSTRAINT fk_bookings_passenger FOREIGN KEY (passenger_id) REFERENCES users(id)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
+-- Cancellation log, used to enforce: 2 cancels in a day => blocked that day
+-- ---------------------------------------------------------------
+CREATE TABLE cancellations (
+    id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id     INT UNSIGNED NOT NULL,
+    booking_id  INT UNSIGNED NULL,
+    ride_id     INT UNSIGNED NULL,
+    role        ENUM('driver','passenger') NOT NULL,
+    reason      VARCHAR(255) NOT NULL,
+    cancelled_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_cancel_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
+-- Dues ledger: per-seat charge on ride posting (hidden, admin-toggled)
+-- ---------------------------------------------------------------
+CREATE TABLE dues (
+    id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id     INT UNSIGNED NOT NULL,
+    ride_id     INT UNSIGNED NOT NULL,
+    seats       TINYINT UNSIGNED NOT NULL,
+    rate        DECIMAL(10,2) NOT NULL,
+    amount      DECIMAL(10,2) NOT NULL,
+    status      ENUM('provisional','due','cleared') NOT NULL DEFAULT 'provisional',
+    -- provisional: ride posted, not yet completed. due: ride completed, payable.
+    -- cleared: paid, unlocks next ride post.
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    cleared_at  DATETIME NULL,
+    CONSTRAINT fk_dues_user FOREIGN KEY (user_id) REFERENCES users(id),
+    CONSTRAINT fk_dues_ride FOREIGN KEY (ride_id) REFERENCES rides(id)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
+-- Reviews / ratings (both directions, after ride completion)
+-- ---------------------------------------------------------------
+CREATE TABLE reviews (
+    id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    booking_id  INT UNSIGNED NOT NULL,
+    from_user_id INT UNSIGNED NOT NULL,
+    to_user_id  INT UNSIGNED NOT NULL,
+    rating      TINYINT UNSIGNED NOT NULL,   -- 1 to 5
+    comment     VARCHAR(500) NULL,
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_review_booking FOREIGN KEY (booking_id) REFERENCES bookings(id),
+    CONSTRAINT chk_rating CHECK (rating BETWEEN 1 AND 5)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
+-- Misuse reports: private car running under a tourist-permit claim
+-- ---------------------------------------------------------------
+CREATE TABLE misuse_reports (
+    id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    vehicle_number  VARCHAR(20) NOT NULL,
+    photo_path      VARCHAR(255) NOT NULL,
+    description     VARCHAR(500) NULL,
+    reporter_name   VARCHAR(120) NULL,
+    reporter_contact VARCHAR(150) NULL,
+    matched_user_id INT UNSIGNED NULL,       -- filled if the number matches a registered vehicle
+    status          ENUM('new','under_review','forwarded','closed') NOT NULL DEFAULT 'new',
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
+-- Admin-configurable settings (per-seat charge toggle & rate, etc.)
+-- ---------------------------------------------------------------
+CREATE TABLE settings (
+    setting_key     VARCHAR(60) PRIMARY KEY,
+    setting_value   VARCHAR(255) NOT NULL
+) ENGINE=InnoDB;
+
+INSERT INTO settings (setting_key, setting_value) VALUES
+    ('per_seat_charge_enabled', '0'),   -- 0 = OFF by default, admin turns ON later
+    ('per_seat_charge_rate', '49.00'),
+    ('admin_report_email', 'admin@gobycab.in');
