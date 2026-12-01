@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -97,7 +99,7 @@ fun ChatScreen(session: Session, bookingId: Int, onBack: () -> Unit) {
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
+    Column(modifier = Modifier.fillMaxSize().background(GbcBlack).imePadding().navigationBarsPadding()) {
         TopBarRow("Chat", onBack)
 
         when (phoneStatus) {
@@ -135,7 +137,7 @@ fun ChatScreen(session: Session, bookingId: Int, onBack: () -> Unit) {
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it },
-                placeholder = { Text("Message likho...") },
+                placeholder = { Text("Type a message...") },
                 colors = fieldColors(),
                 modifier = Modifier.weight(1f),
             )

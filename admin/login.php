@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['mobile']) && !isset($_POST['otp'])) {
         $mobile = trim($_POST['mobile']);
         if (!preg_match('/^[6-9]\d{9}$/', $mobile)) {
-            $error = 'Valid 10-digit mobile number dalo.';
+            $error = 'Please enter a valid 10-digit mobile number.';
         } else {
             $stmt = $pdo->prepare('SELECT id FROM users WHERE mobile = ? AND is_admin = 1');
             $stmt->execute([$mobile]);

@@ -4,7 +4,7 @@ require_once __DIR__ . '/../../includes/api.php';
 $in = jsonInput();
 $mobile = trim($in['mobile'] ?? '');
 if (!preg_match('/^[6-9]\d{9}$/', $mobile)) {
-    jsonError('Valid 10-digit mobile number dalo.');
+    jsonError('Please enter a valid 10-digit mobile number.');
 }
 
 $otp = (string) random_int(100000, 999999);

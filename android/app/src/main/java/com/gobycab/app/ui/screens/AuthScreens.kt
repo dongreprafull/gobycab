@@ -174,7 +174,7 @@ fun LoginScreen(session: Session, onLoggedIn: (needsProfile: Boolean) -> Unit) {
                 PrimaryButton("Get OTP", loading = loading, onClick = {
                     error = null
                     if (!mobile.matches(Regex("^[6-9]\\d{9}$"))) {
-                        error = "Valid 10-digit mobile number dalo."
+                        error = "Please enter a valid 10-digit mobile number."
                         return@PrimaryButton
                     }
                     loading = true

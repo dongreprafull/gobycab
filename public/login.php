@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Step 1: request OTP
         $mobile = trim($_POST['mobile']);
         if (!preg_match('/^[6-9]\d{9}$/', $mobile)) {
-            $error = 'Valid 10-digit mobile number dalo.';
+            $error = 'Please enter a valid 10-digit mobile number.';
         } else {
             $otp = (string) random_int(100000, 999999);
             $stmt = $pdo->prepare(
