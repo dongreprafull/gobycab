@@ -28,14 +28,15 @@ $rides = $stmt->fetchAll();
 <head><meta charset="UTF-8"><title>Find a Ride - GoByCab</title><link rel="stylesheet" href="/assets/css/style.css"></head>
 <body>
 <?php include __DIR__ . '/_nav.php'; ?>
-<div class="card">
-    <h1>Ride Dhundho</h1>
+<div class="hero">
+    <h1>Book Seats in <span class="accent">Verified Tourist Cabs</span></h1>
+    <p>Travel together, save more &mdash; no private cars, no booking fee for passengers.</p>
     <form method="get" class="search-form">
         <input type="text" name="from_city" placeholder="From" value="<?= h($fromCity) ?>">
         <input type="text" name="to_city" placeholder="To" value="<?= h($toCity) ?>">
         <input type="date" name="ride_date" value="<?= h($rideDate) ?>">
-        <label><input type="checkbox" name="ac_only" <?= $acOnly ? 'checked' : '' ?>> AC only</label>
-        <button type="submit">Search</button>
+        <label style="color:#fff;margin:0;"><input type="checkbox" name="ac_only" <?= $acOnly ? 'checked' : '' ?> style="width:auto;"> AC only</label>
+        <button type="submit">Search Cabs</button>
     </form>
 </div>
 

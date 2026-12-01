@@ -3,7 +3,7 @@
 $user = currentUser();
 ?>
 <nav class="nav">
-    <a href="/public/index.php" class="brand">GoByCab</a>
+    <a href="/public/index.php" class="brand">🚕 GoByCab</a>
     <a href="/public/index.php">Ride Dhundho</a>
     <a href="/public/post_ride.php">Ride Post Karo</a>
     <a href="/public/my_bookings.php">My Rides</a>
