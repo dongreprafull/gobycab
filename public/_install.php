@@ -26,9 +26,16 @@ foreach ($statements as $stmt) {
     }
 }
 
+$log = "GoByCab schema import finished.\n\n" . implode("\n", $results) . "\n\n";
+
 header('Content-Type: text/plain');
-echo "GoByCab schema import finished.\n\n" . implode("\n", $results) . "\n\n";
+echo $log;
 echo "Deleting this script now...\n";
+
+// Also write the log to a plain file (next to this one) so it can be
+// read back exactly -- WebFetch summarizes page content and can drop
+// lines, which makes a long OK/SKIP list unreliable to verify from.
+@file_put_contents(__DIR__ . '/_install_log.txt', $log);
 
 @unlink(__FILE__);
 echo "Done. This file is now removed.\n";
