@@ -13,6 +13,7 @@ $stmt = $pdo->prepare(
             (SELECT message FROM chat_messages m WHERE m.booking_id = b.id ORDER BY m.id DESC LIMIT 1) AS last_message,
             (SELECT kind FROM chat_messages m WHERE m.booking_id = b.id ORDER BY m.id DESC LIMIT 1) AS last_kind,
             (SELECT created_at FROM chat_messages m WHERE m.booking_id = b.id ORDER BY m.id DESC LIMIT 1) AS last_at,
+            (SELECT sender_id FROM chat_messages m WHERE m.booking_id = b.id ORDER BY m.id DESC LIMIT 1) AS last_sender_id,
             pu.name AS passenger_name, pu.mobile AS passenger_mobile,
             du.name AS driver_name, du.mobile AS driver_mobile
      FROM bookings b
@@ -45,6 +46,7 @@ $threads = array_map(function ($row) use ($userId) {
             default => null,
         },
         'last_at' => $row['last_at'],
+        'from_me' => $row['last_sender_id'] !== null && (int) $row['last_sender_id'] === $userId,
     ];
 }, $stmt->fetchAll());
 

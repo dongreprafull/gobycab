@@ -191,7 +191,10 @@ private fun MainShell(session: Session, rootNav: NavHostController) {
         while (true) {
             runCatching {
                 com.gobycab.app.data.safeApiCall { api.chatInbox() }.onSuccess { resp ->
-                    session.diffAndRememberChat(resp.threads).forEach { t ->
+                    // Skip threads whose latest activity is our own message/action -- otherwise
+                    // sending a message beeps the sender too, since their own inbox also shows
+                    // a new last_at for that thread.
+                    session.diffAndRememberChat(resp.threads).filter { !it.from_me }.forEach { t ->
                         com.gobycab.app.notify.GbcNotifications.show(
                             context,
                             t.other_name,

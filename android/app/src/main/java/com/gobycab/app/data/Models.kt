@@ -160,5 +160,6 @@ data class ChatThread(
     val other_name: String,
     val last_message: String?,
     val last_at: String?,
+    val from_me: Boolean = false,
 )
 data class ChatInboxResponse(val ok: Boolean, val threads: List<ChatThread> = emptyList(), val error: String? = null)
