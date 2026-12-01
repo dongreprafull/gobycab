@@ -150,3 +150,15 @@ data class BookingIdRequest(val booking_id: Int)
 data class SendMessageRequest(val booking_id: Int, val message: String)
 data class RespondPhoneRequest(val booking_id: Int, val approve: Boolean)
 data class ChatActionResponse(val ok: Boolean, val status: String? = null, val error: String? = null)
+
+data class ChatThread(
+    val booking_id: Int,
+    val booking_status: String,
+    val from_city: String,
+    val to_city: String,
+    val ride_date: String,
+    val other_name: String,
+    val last_message: String?,
+    val last_at: String?,
+)
+data class ChatInboxResponse(val ok: Boolean, val threads: List<ChatThread> = emptyList(), val error: String? = null)

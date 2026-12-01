@@ -1,6 +1,8 @@
 package com.gobycab.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,14 +11,23 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -57,11 +68,12 @@ import com.gobycab.app.ui.theme.GbcYellow
 import kotlinx.coroutines.launch
 
 @Composable
-fun HomeSearchScreen(session: Session, userName: String?, onSearch: (from: String, to: String, date: String, acOnly: Boolean) -> Unit) {
+fun HomeSearchScreen(session: Session, userName: String?, onSearch: (from: String, to: String, date: String, acOnly: Boolean, seats: Int) -> Unit) {
     var from by remember { mutableStateOf("") }
     var to by remember { mutableStateOf("") }
     var date by remember { mutableStateOf("") }
     var acOnly by remember { mutableStateOf(false) }
+    var seats by remember { mutableStateOf(1) }
     var fromPoint by remember { mutableStateOf<org.osmdroid.util.GeoPoint?>(null) }
     var toPoint by remember { mutableStateOf<org.osmdroid.util.GeoPoint?>(null) }
     var locationError by remember { mutableStateOf<String?>(null) }
@@ -70,7 +82,7 @@ fun HomeSearchScreen(session: Session, userName: String?, onSearch: (from: Strin
 
     fun runSearch(f: String, t: String) {
         scope.launch { session.addSearchHistory(f, t) }
-        onSearch(f, t, date, acOnly)
+        onSearch(f, t, date, acOnly, seats)
     }
 
     // Best-effort live map preview -- debounced so we don't hit Nominatim on every keystroke.
@@ -83,43 +95,91 @@ fun HomeSearchScreen(session: Session, userName: String?, onSearch: (from: Strin
         toPoint = com.gobycab.app.ui.components.geocodeCity(to)
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
-        Column(modifier = Modifier.fillMaxWidth().background(GbcBlack).padding(20.dp)) {
+    Column(modifier = Modifier.fillMaxSize().background(GbcBlack).verticalScroll(rememberScrollState())) {
+        Column(modifier = Modifier.fillMaxWidth().background(GbcBlack).statusBarsPadding().padding(20.dp)) {
             Text("Hello${if (!userName.isNullOrBlank()) ", $userName" else ""} 👋", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("Where do you want to travel?", color = GbcMuted, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp, bottom = 16.dp))
+            Text("Travel together. Spend smarter.", color = GbcMuted, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp, bottom = 18.dp))
 
-            SearchField("From", from) { from = it }
-            com.gobycab.app.ui.components.UseCurrentLocationButton(
-                onResolved = { city, point -> from = city; fromPoint = point; locationError = null },
-                onError = { locationError = it },
-            )
-            Spacer(Modifier.height(6.dp))
-            SearchField("To", to) { to = it }
-            Spacer(Modifier.height(10.dp))
-            com.gobycab.app.ui.components.DateField("Travel Date", date) { date = it }
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.Checkbox(
-                    checked = acOnly, onCheckedChange = { acOnly = it },
-                    colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = GbcYellow, checkmarkColor = GbcBlack),
-                )
-                Text("AC only", color = Color.White)
-            }
-            if (locationError != null) {
-                Text(locationError ?: "", color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
-            }
+            // Elevated search card -- the focal point of the screen, styled after the
+            // reference carpooling app's search card but kept in our yellow/black theme.
+            Card(
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = GbcSurface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(top = 18.dp, start = 18.dp, end = 18.dp, bottom = 4.dp)) {
+                    Box {
+                        Column {
+                            PlaceRow(label = "FROM", value = from, placeholder = "City or place", onChange = { from = it })
+                            Spacer(Modifier.height(2.dp))
+                            androidx.compose.material3.HorizontalDivider(color = GbcMuted.copy(alpha = 0.18f))
+                            Spacer(Modifier.height(2.dp))
+                            PlaceRow(label = "TO", value = to, placeholder = "City or place", onChange = { to = it })
+                        }
+                        IconButton(
+                            onClick = { val t = from; from = to; to = t },
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .background(GbcYellow, CircleShape)
+                                .size(36.dp),
+                        ) {
+                            Icon(Icons.Filled.SwapVert, contentDescription = "Swap from/to", tint = GbcBlack)
+                        }
+                    }
+                    com.gobycab.app.ui.components.UseCurrentLocationButton(
+                        onResolved = { city, point -> from = city; fromPoint = point; locationError = null },
+                        onError = { locationError = it },
+                    )
+                    if (locationError != null) {
+                        Text(locationError ?: "", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    }
 
-            if (fromPoint != null || toPoint != null) {
-                Spacer(Modifier.height(4.dp))
-                com.gobycab.app.ui.components.RouteMap(fromPoint, toPoint, from, to)
-                Spacer(Modifier.height(12.dp))
-            }
+                    androidx.compose.material3.HorizontalDivider(color = GbcMuted.copy(alpha = 0.18f))
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Box(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                            com.gobycab.app.ui.components.DateField("Travel Date", date) { date = it }
+                        }
+                    }
+                    androidx.compose.material3.HorizontalDivider(color = GbcMuted.copy(alpha = 0.18f))
 
-            Spacer(Modifier.height(4.dp))
-            PrimaryButton("Search Cabs", onClick = { runSearch(from, to) })
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column {
+                            Text("SEATS", color = GbcMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("How many passengers?", color = GbcMuted, fontSize = 12.sp)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SeatStepperButton(icon = Icons.Filled.Remove, enabled = seats > 1) { seats-- }
+                            Text("$seats", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp))
+                            SeatStepperButton(icon = Icons.Filled.Add, enabled = seats < 6) { seats++ }
+                        }
+                    }
+                    androidx.compose.material3.HorizontalDivider(color = GbcMuted.copy(alpha = 0.18f))
+
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
+                        androidx.compose.material3.Checkbox(
+                            checked = acOnly, onCheckedChange = { acOnly = it },
+                            colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = GbcYellow, checkmarkColor = GbcBlack),
+                        )
+                        Text("AC only", color = Color.White)
+                    }
+
+                    if (fromPoint != null || toPoint != null) {
+                        Spacer(Modifier.height(6.dp))
+                        com.gobycab.app.ui.components.RouteMap(fromPoint, toPoint, from, to)
+                        Spacer(Modifier.height(10.dp))
+                    }
+
+                    PrimaryButton("Search Cabs", modifier = Modifier.padding(top = 6.dp, bottom = 14.dp), onClick = { runSearch(from, to) })
+                }
+            }
 
             if (history.isNotEmpty()) {
-                Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(24.dp))
                 Text("Recent Searches", color = GbcMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 history.forEach { (hf, ht) ->
@@ -130,7 +190,7 @@ fun HomeSearchScreen(session: Session, userName: String?, onSearch: (from: Strin
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     ) {
                         Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.LocationOn, contentDescription = null, tint = GbcMuted)
+                            Icon(Icons.Filled.History, contentDescription = null, tint = GbcMuted)
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 if (hf.isNotBlank() && ht.isNotBlank()) "$hf → $ht" else hf.ifBlank { ht },
@@ -140,27 +200,47 @@ fun HomeSearchScreen(session: Session, userName: String?, onSearch: (from: Strin
                     }
                 }
             }
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
-private fun SearchField(label: String, value: String, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(label) },
-        singleLine = true,
-        leadingIcon = { Icon(Icons.Filled.LocationOn, contentDescription = null, tint = GbcYellow) },
-        colors = fieldColors(),
-        modifier = Modifier.fillMaxWidth(),
-    )
+private fun PlaceRow(label: String, value: String, placeholder: String, onChange: (String) -> Unit) {
+    Column(Modifier.padding(vertical = 8.dp).padding(end = 44.dp)) {
+        Text(label, color = GbcMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        androidx.compose.foundation.text.BasicTextField(
+            value = value,
+            onValueChange = onChange,
+            singleLine = true,
+            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 17.sp),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(GbcYellow),
+            decorationBox = { inner ->
+                if (value.isEmpty()) Text(placeholder, color = GbcMuted, fontSize = 17.sp)
+                inner()
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun SeatStepperButton(icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier
+            .size(30.dp)
+            .background(if (enabled) GbcYellow else GbcMuted.copy(alpha = 0.3f), CircleShape),
+    ) {
+        Icon(icon, contentDescription = null, tint = GbcBlack, modifier = Modifier.size(18.dp))
+    }
 }
 
 @Composable
 fun SearchResultsScreen(
     session: Session,
-    from: String, to: String, date: String, acOnly: Boolean,
+    from: String, to: String, date: String, acOnly: Boolean, seats: Int = 1,
     onBack: () -> Unit,
     onOpenRide: (Int) -> Unit,
 ) {
@@ -171,13 +251,13 @@ fun SearchResultsScreen(
     var error by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
-        val result = safeApiCall { api.searchRides(from.ifBlank { null }, to.ifBlank { null }, date.ifBlank { null }, if (acOnly) true else null) }
+        val result = safeApiCall { api.searchRides(from.ifBlank { null }, to.ifBlank { null }, date.ifBlank { null }, if (acOnly) true else null, seats) }
         loading = false
         result.onSuccess { rides = it.rides }.onFailure { error = it.message }
     }
 
     Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
-        TopBarRow(title = "$from → $to".ifBlank { "Search Results" }, onBack = onBack)
+        TopBarRow(title = "$from → $to".ifBlank { "Search Results" } + " · $seats seat${if (seats > 1) "s" else ""}", onBack = onBack)
         when {
             loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = GbcYellow) }
             error != null -> EmptyState(error ?: "Kuch gadbad hui.")
@@ -345,7 +425,13 @@ fun BookingConfirmedScreen(bookingId: Int, fare: Double, onDone: () -> Unit) {
 
 @Composable
 fun TopBarRow(title: String, onBack: (() -> Unit)?) {
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         if (onBack != null) {
             IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color.White) }
         } else {

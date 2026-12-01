@@ -130,6 +130,31 @@ function redirect(string $path): void {
 
 /* ---------------- Admin panel helpers ----------------------------- */
 
+/**
+ * Normalizes a free-text location (a typed city name, a full address, or a
+ * reverse-geocoded place like "Hadapsar, Pune, Maharashtra") down to a known
+ * city from the admin-managed `cities` table, so a ride posted from anywhere
+ * within a city, and a search for that city, always match on the same token.
+ * Falls back to the original (trimmed) text when no known city is found in
+ * it, so free-text routes for cities not yet in the table still work via the
+ * existing LIKE-based matching.
+ */
+function resolveCityToken(string $text): string {
+    global $pdo;
+    $text = trim($text);
+    if ($text === '') return $text;
+    static $cities = null;
+    if ($cities === null) {
+        $cities = $pdo->query('SELECT name FROM cities WHERE active = 1')->fetchAll(PDO::FETCH_COLUMN) ?: [];
+        // Longest names first, so e.g. "Navi Mumbai" matches before "Mumbai" would.
+        usort($cities, fn($a, $b) => mb_strlen($b) <=> mb_strlen($a));
+    }
+    foreach ($cities as $city) {
+        if ($city !== '' && stripos($text, $city) !== false) return $city;
+    }
+    return $text;
+}
+
 /** Records an admin action for the "verification history" / "track history" views. */
 function logAdminAction(int $adminId, string $action, string $targetType, ?int $targetId, ?string $notes = null): void {
     global $pdo;

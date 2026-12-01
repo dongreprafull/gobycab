@@ -41,7 +41,11 @@ interface GoByCabApi {
         @Query("to_city") toCity: String?,
         @Query("ride_date") rideDate: String?,
         @Query("ac_only") acOnly: Boolean?,
+        @Query("seats") seats: Int? = null,
     ): RideSearchResponse
+
+    @GET("api/chat/inbox.php")
+    suspend fun chatInbox(): ChatInboxResponse
 
     @GET("api/rides/detail.php")
     suspend fun rideDetail(@Query("id") id: Int): RideDetailResponse

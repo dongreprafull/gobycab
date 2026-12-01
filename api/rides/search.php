@@ -1,10 +1,11 @@
 <?php
 require_once __DIR__ . '/../../includes/api.php';
 
-$fromCity = trim($_GET['from_city'] ?? '');
-$toCity = trim($_GET['to_city'] ?? '');
+$fromCity = resolveCityToken($_GET['from_city'] ?? '');
+$toCity = resolveCityToken($_GET['to_city'] ?? '');
 $rideDate = $_GET['ride_date'] ?? '';
 $acOnly = isset($_GET['ac_only']) && $_GET['ac_only'] !== '0' && $_GET['ac_only'] !== 'false';
+$minSeats = max(1, (int) ($_GET['seats'] ?? 1));
 
 $sql = "SELECT r.*, v.vehicle_number, v.category_seats, v.ac_type, u.name AS driver_name,
                (SELECT COUNT(*) FROM ride_seats WHERE ride_id = r.id AND status = 'available') AS seats_left
@@ -17,6 +18,8 @@ if ($fromCity !== '') { $sql .= ' AND r.from_city LIKE ?'; $params[] = "%$fromCi
 if ($toCity !== '') { $sql .= ' AND r.to_city LIKE ?'; $params[] = "%$toCity%"; }
 if ($rideDate !== '') { $sql .= ' AND r.ride_date = ?'; $params[] = $rideDate; }
 if ($acOnly) { $sql .= " AND v.ac_type = 'AC'"; }
+$sql .= ' HAVING seats_left >= ?';
+$params[] = $minSeats;
 $sql .= ' ORDER BY r.ride_date, r.departure_time';
 
 $stmt = $pdo->prepare($sql);

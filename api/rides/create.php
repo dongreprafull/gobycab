@@ -17,8 +17,8 @@ $stmt->execute([$vehicleId, $userId]);
 $vehicle = $stmt->fetch();
 if (!$vehicle) jsonError('Approved vehicle select karo.', 403);
 
-$fromCity = trim($in['from_city'] ?? '');
-$toCity = trim($in['to_city'] ?? '');
+$fromCity = resolveCityToken($in['from_city'] ?? '');
+$toCity = resolveCityToken($in['to_city'] ?? '');
 $viaStops = trim($in['via_stops'] ?? '');
 $rideDate = $in['ride_date'] ?? '';
 $departureTime = $in['departure_time'] ?? '';

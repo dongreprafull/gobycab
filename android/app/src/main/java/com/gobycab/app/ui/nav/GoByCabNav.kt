@@ -3,10 +3,13 @@ package com.gobycab.app.ui.nav
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -21,6 +24,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -41,7 +46,7 @@ private object Routes {
     const val LOGIN = "login/{role}"
     const val COMPLETE_PROFILE = "complete_profile/{role}"
     const val MAIN = "main"
-    const val SEARCH_RESULTS = "search_results?from={from}&to={to}&date={date}&ac={ac}"
+    const val SEARCH_RESULTS = "search_results?from={from}&to={to}&date={date}&ac={ac}&seats={seats}"
     const val TRIP_DETAILS = "trip_details/{rideId}"
     const val BOOK_SEATS = "book_seats/{rideId}"
     const val BOOKING_CONFIRMED = "booking_confirmed/{bookingId}/{fare}"
@@ -101,6 +106,7 @@ fun GoByCabNavHost(session: Session) {
                 navArgument("to") { type = NavType.StringType; defaultValue = "" },
                 navArgument("date") { type = NavType.StringType; defaultValue = "" },
                 navArgument("ac") { type = NavType.BoolType; defaultValue = false },
+                navArgument("seats") { type = NavType.IntType; defaultValue = 1 },
             ),
         ) { entry ->
             SearchResultsScreen(
@@ -109,6 +115,7 @@ fun GoByCabNavHost(session: Session) {
                 to = entry.arguments?.getString("to") ?: "",
                 date = entry.arguments?.getString("date") ?: "",
                 acOnly = entry.arguments?.getBoolean("ac") ?: false,
+                seats = entry.arguments?.getInt("seats") ?: 1,
                 onBack = { navController.popBackStack() },
                 onOpenRide = { id -> navController.navigate("trip_details/$id") },
             )
@@ -159,6 +166,9 @@ fun GoByCabNavHost(session: Session) {
 
 @Composable
 private fun MainShell(session: Session, rootNav: NavHostController) {
+    // Tabs mirror BlaBlaCar's bottom bar: Search | Publish | Your Rides | Inbox | Profile.
+    // "Publish" is an action, not a persistent tab -- tapping it pushes the post-a-ride flow
+    // on top of the stack rather than switching the content area, same as the reference app.
     var tab by remember { mutableIntStateOf(0) }
     var bookingsRefreshKey by remember { mutableIntStateOf(0) }
     val name by session.userNameFlow.collectAsState(initial = null)
@@ -167,11 +177,24 @@ private fun MainShell(session: Session, rootNav: NavHostController) {
         containerColor = GbcBlack,
         bottomBar = {
             NavigationBar(containerColor = com.gobycab.app.ui.theme.GbcSurface) {
-                val items = listOf("Home" to Icons.Filled.Home, "My Rides" to Icons.Filled.List, "Dashboard" to Icons.Filled.DirectionsCar, "Profile" to Icons.Filled.Person)
+                val items = listOf(
+                    "Search" to Icons.Filled.Search,
+                    "Publish" to Icons.Filled.AddCircle,
+                    "Your Rides" to Icons.Filled.DirectionsCar,
+                    "Inbox" to Icons.Filled.ChatBubble,
+                    "Profile" to Icons.Filled.Person,
+                )
                 items.forEachIndexed { index, (label, icon) ->
                     NavigationBarItem(
                         selected = tab == index,
-                        onClick = { tab = index; if (index == 1) bookingsRefreshKey++ },
+                        onClick = {
+                            if (index == 1) {
+                                rootNav.navigate(Routes.ADD_TRIP)
+                            } else {
+                                tab = index
+                                if (index == 2) bookingsRefreshKey++
+                            }
+                        },
                         icon = { Icon(icon, contentDescription = label) },
                         label = { Text(label) },
                         colors = NavigationBarItemDefaults.colors(
@@ -186,18 +209,58 @@ private fun MainShell(session: Session, rootNav: NavHostController) {
     ) { padding ->
         androidx.compose.foundation.layout.Box(modifier = Modifier.padding(padding).background(GbcBlack)) {
             when (tab) {
-                0 -> HomeSearchScreen(session, name) { from, to, date, ac ->
+                0 -> HomeSearchScreen(session, name) { from, to, date, ac, seats ->
                     val enc = { s: String -> java.net.URLEncoder.encode(s, "UTF-8") }
-                    rootNav.navigate("search_results?from=${enc(from)}&to=${enc(to)}&date=${enc(date)}&ac=$ac")
+                    rootNav.navigate("search_results?from=${enc(from)}&to=${enc(to)}&date=${enc(date)}&ac=$ac&seats=$seats")
                 }
-                1 -> MyBookingsScreen(session, bookingsRefreshKey, onOpenChat = { bookingId -> rootNav.navigate("chat/$bookingId") })
-                2 -> OperatorDashboardScreen(session, onAddTrip = { rootNav.navigate("add_trip") })
-                3 -> ProfileScreen(
+                2 -> YourRidesScreen(
                     session,
-                    onLogout = { rootNav.navigate("login") { popUpTo(0) } },
-                    onAddVehicle = { rootNav.navigate("add_vehicle") },
-                    onReportVehicle = { rootNav.navigate("report_vehicle") },
+                    bookingsRefreshKey,
+                    onOpenChat = { bookingId -> rootNav.navigate("chat/$bookingId") },
+                    onAddTrip = { rootNav.navigate(Routes.ADD_TRIP) },
                 )
+                3 -> InboxScreen(session, onOpenChat = { bookingId -> rootNav.navigate("chat/$bookingId") })
+                4 -> ProfileScreen(
+                    session,
+                    onLogout = { rootNav.navigate(Routes.SPLASH) { popUpTo(0) } },
+                    onAddVehicle = { rootNav.navigate(Routes.ADD_VEHICLE) },
+                    onReportVehicle = { rootNav.navigate(Routes.REPORT_VEHICLE) },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * "Your Rides" tab -- a single home for both sides of the marketplace, like the reference
+ * app's unified rides tab: a segmented toggle switches between rides the user has booked
+ * (as a passenger) and trips they have posted/are driving (as an operator).
+ */
+@Composable
+private fun YourRidesScreen(
+    session: Session,
+    refreshKey: Int,
+    onOpenChat: (Int) -> Unit,
+    onAddTrip: () -> Unit,
+) {
+    var mode by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
+        androidx.compose.material3.Text(
+            "Your Rides",
+            color = androidx.compose.ui.graphics.Color.White,
+            fontSize = 20.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp),
+        )
+        androidx.compose.material3.TabRow(selectedTabIndex = mode, containerColor = GbcBlack, contentColor = GbcYellow) {
+            androidx.compose.material3.Tab(selected = mode == 0, onClick = { mode = 0 }, text = { Text("Booked") })
+            androidx.compose.material3.Tab(selected = mode == 1, onClick = { mode = 1 }, text = { Text("Posted") })
+        }
+        androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
+            if (mode == 0) {
+                MyBookingsScreen(session, refreshKey, onOpenChat = onOpenChat)
+            } else {
+                OperatorDashboardScreen(session, onAddTrip = onAddTrip)
             }
         }
     }

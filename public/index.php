@@ -16,8 +16,8 @@ if ($isSearch) {
             JOIN users u ON u.id = r.driver_id
             WHERE r.status = 'live'";
     $params = [];
-    if ($fromCity !== '') { $sql .= ' AND r.from_city LIKE ?'; $params[] = "%$fromCity%"; }
-    if ($toCity !== '') { $sql .= ' AND r.to_city LIKE ?'; $params[] = "%$toCity%"; }
+    if ($fromCity !== '') { $sql .= ' AND r.from_city LIKE ?'; $params[] = '%' . resolveCityToken($fromCity) . '%'; }
+    if ($toCity !== '') { $sql .= ' AND r.to_city LIKE ?'; $params[] = '%' . resolveCityToken($toCity) . '%'; }
     if ($rideDate !== '') { $sql .= ' AND r.ride_date = ?'; $params[] = $rideDate; }
     if ($acOnly) { $sql .= " AND v.ac_type = 'AC'"; }
     $sql .= ' ORDER BY r.ride_date, r.departure_time';

@@ -220,3 +220,49 @@ private fun SystemNote(text: String) {
         Text(text, color = GbcMuted, fontSize = 11.sp)
     }
 }
+
+/** "Inbox" tab -- every booking chat thread the current user is part of, newest activity first. */
+@Composable
+fun InboxScreen(session: com.gobycab.app.data.Session, onOpenChat: (Int) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val api = remember { com.gobycab.app.data.ApiClient.get(context, session) }
+    var threads by remember { mutableStateOf<List<com.gobycab.app.data.ChatThread>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        val result = com.gobycab.app.data.safeApiCall { api.chatInbox() }
+        loading = false
+        result.onSuccess { threads = it.threads }.onFailure { error = it.message }
+    }
+
+    Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
+        Text("Inbox", color = Color.White, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.padding(20.dp))
+        when {
+            loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = GbcYellow) }
+            error != null -> com.gobycab.app.ui.components.EmptyState(error ?: "Kuch gadbad hui.")
+            threads.isEmpty() -> com.gobycab.app.ui.components.EmptyState("Abhi koi conversation nahi hai. Booking ke baad yahan chat dikhegi.")
+            else -> LazyColumn(modifier = Modifier.padding(horizontal = 16.dp)) {
+                items(threads) { t ->
+                    Card(
+                        onClick = { onOpenChat(t.booking_id) },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = com.gobycab.app.ui.theme.GbcSurface),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                    ) {
+                        Column(Modifier.padding(14.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(t.other_name, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 15.sp)
+                                Text("${t.from_city} → ${t.to_city}", color = GbcMuted, fontSize = 11.sp)
+                            }
+                            if (t.last_message != null) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(t.last_message, color = GbcMuted, fontSize = 13.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
