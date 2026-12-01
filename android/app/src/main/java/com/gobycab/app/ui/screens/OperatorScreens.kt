@@ -2,6 +2,8 @@ package com.gobycab.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -246,7 +248,7 @@ fun AddTripScreen(session: Session, onBack: () -> Unit, onPosted: () -> Unit, on
 
     Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
         TopBarRow("Add New Trip", onBack)
-        Column(Modifier.padding(20.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
             if (blocked != null) {
                 Text(blocked ?: "", color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 12.dp))
                 return@Column
