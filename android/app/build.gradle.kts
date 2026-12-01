@@ -13,9 +13,9 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
-        // Points at the temp/test domain until the real domain is live.
-        // Update this once hosting is confirmed (no code change needed elsewhere).
-        buildConfigField("String", "BASE_URL", "\"https://TEMP-DOMAIN-GOES-HERE/\"")
+        // Temp test domain (gobycab.workhealth.co.in). Swap for the real
+        // domain later -- no other code change needed.
+        buildConfigField("String", "BASE_URL", "\"https://gobycab.workhealth.co.in/public/index.php\"")
     }
 
     buildTypes {
