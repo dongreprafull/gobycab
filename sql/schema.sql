@@ -172,3 +172,15 @@ INSERT INTO settings (setting_key, setting_value) VALUES
     ('per_seat_charge_enabled', '0'),   -- 0 = OFF by default, admin turns ON later
     ('per_seat_charge_rate', '49.00'),
     ('admin_report_email', 'admin@gobycab.in');
+
+-- ---------------------------------------------------------------
+-- API bearer tokens for the native Android app (issued on OTP login).
+-- Also auto-created on demand by includes/api.php if missing.
+-- ---------------------------------------------------------------
+CREATE TABLE api_tokens (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    user_id     INT NOT NULL,
+    token       VARCHAR(64) NOT NULL UNIQUE,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX (user_id)
+) ENGINE=InnoDB;
