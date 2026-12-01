@@ -71,7 +71,7 @@ fun HomeSearchScreen(userName: String?, onSearch: (from: String, to: String, dat
             Spacer(Modifier.height(10.dp))
             SearchField("To", to) { to = it }
             Spacer(Modifier.height(10.dp))
-            SearchField("Travel Date (YYYY-MM-DD)", date) { date = it }
+            com.gobycab.app.ui.components.DateField("Travel Date", date) { date = it }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.Checkbox(
@@ -163,11 +163,26 @@ fun TripDetailsScreen(session: Session, rideId: Int, onBack: () -> Unit, onBookS
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var seatsLeft by remember { mutableStateOf(0) }
+    var fromPoint by remember { mutableStateOf<org.osmdroid.util.GeoPoint?>(null) }
+    var toPoint by remember { mutableStateOf<org.osmdroid.util.GeoPoint?>(null) }
 
     LaunchedEffect(rideId) {
         val result = safeApiCall { api.rideDetail(rideId) }
         loading = false
         result.onSuccess { resp -> ride = resp.ride; seatsLeft = resp.seats.count { it.available } }.onFailure { error = it.message }
+    }
+
+    // Free OpenStreetMap geocoding (Nominatim) for the route pins -- best-effort, silently
+    // skipped if a city can't be resolved (map just omits that pin).
+    LaunchedEffect(ride?.id) {
+        val r = ride ?: return@LaunchedEffect
+        val nominatim = com.gobycab.app.data.NominatimClient.get()
+        runCatching { nominatim.search("${r.from_city}, India") }.getOrNull()?.firstOrNull()?.let {
+            fromPoint = org.osmdroid.util.GeoPoint(it.lat.toDouble(), it.lon.toDouble())
+        }
+        runCatching { nominatim.search("${r.to_city}, India") }.getOrNull()?.firstOrNull()?.let {
+            toPoint = org.osmdroid.util.GeoPoint(it.lat.toDouble(), it.lon.toDouble())
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
@@ -179,7 +194,9 @@ fun TripDetailsScreen(session: Session, rideId: Int, onBack: () -> Unit, onBookS
             Text("${r.from_city} → ${r.to_city}", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             Text("${r.ride_date} at ${r.departure_time}", color = GbcMuted)
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
+            com.gobycab.app.ui.components.RouteMap(fromPoint, toPoint, r.from_city, r.to_city)
+            Spacer(Modifier.height(14.dp))
             Row { Text("${r.category_seats}-Seater · ", color = GbcMuted); AcBadge(r.ac_type) }
             Spacer(Modifier.height(10.dp))
             Text("Vehicle: ${r.vehicle_number}", color = GbcMuted)

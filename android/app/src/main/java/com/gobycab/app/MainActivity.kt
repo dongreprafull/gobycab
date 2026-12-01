@@ -16,6 +16,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // osmdroid tile cache -> app-private cache dir, so it needs no storage permission.
+        org.osmdroid.config.Configuration.getInstance().apply {
+            osmdroidBasePath = applicationContext.cacheDir
+            osmdroidTileCache = java.io.File(applicationContext.cacheDir, "osmdroid_tiles").apply { mkdirs() }
+            userAgentValue = applicationContext.packageName
+        }
         val session = Session(applicationContext)
         setContent {
             GoByCabTheme {

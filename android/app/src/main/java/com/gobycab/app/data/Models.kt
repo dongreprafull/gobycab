@@ -124,3 +124,29 @@ data class PayStubRequest(val due_id: Int)
 data class PayStubResponse(val ok: Boolean, val total_due: Double = 0.0, val error: String? = null)
 
 data class ReportResponse(val ok: Boolean, val error: String? = null)
+
+data class ChatMessage(
+    val id: Int,
+    val sender_id: Int,
+    val from_me: Boolean,
+    val sender_name: String,
+    val kind: String, // text | phone_request | phone_approved | phone_declined
+    val message: String?,
+    val created_at: String,
+)
+
+data class ChatThreadResponse(
+    val ok: Boolean,
+    val messages: List<ChatMessage> = emptyList(),
+    val phone_status: String = "none", // none | requested | approved | declined
+    val phone_requested_by_me: Boolean = false,
+    val can_respond: Boolean = false,
+    val other_mobile: String? = null,
+    val my_mobile: String? = null,
+    val error: String? = null,
+)
+
+data class BookingIdRequest(val booking_id: Int)
+data class SendMessageRequest(val booking_id: Int, val message: String)
+data class RespondPhoneRequest(val booking_id: Int, val approve: Boolean)
+data class ChatActionResponse(val ok: Boolean, val status: String? = null, val error: String? = null)

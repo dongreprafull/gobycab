@@ -65,4 +65,7 @@ dependencies {
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
 
     implementation("androidx.datastore:datastore-preferences:1.1.1")
+
+    // Free map rendering (OpenStreetMap tiles) -- no API key needed.
+    implementation("org.osmdroid:osmdroid-android:6.1.18")
 }

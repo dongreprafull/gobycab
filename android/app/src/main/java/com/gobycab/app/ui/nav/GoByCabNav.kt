@@ -49,6 +49,7 @@ private object Routes {
     const val REPORT_VEHICLE = "report_vehicle"
     const val ADD_TRIP = "add_trip"
     const val DUES = "dues"
+    const val CHAT = "chat/{bookingId}"
 }
 
 @androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -143,6 +144,10 @@ fun GoByCabNavHost(session: Session) {
         composable(Routes.DUES) {
             DuesScreen(session, onBack = { navController.popBackStack() })
         }
+        composable(Routes.CHAT, arguments = listOf(navArgument("bookingId") { type = NavType.IntType })) { entry ->
+            val bookingId = entry.arguments?.getInt("bookingId") ?: 0
+            ChatScreen(session, bookingId, onBack = { navController.popBackStack() })
+        }
     }
 }
 
@@ -179,7 +184,7 @@ private fun MainShell(session: Session, rootNav: NavHostController) {
                     val enc = { s: String -> java.net.URLEncoder.encode(s, "UTF-8") }
                     rootNav.navigate("search_results?from=${enc(from)}&to=${enc(to)}&date=${enc(date)}&ac=$ac")
                 }
-                1 -> MyBookingsScreen(session, bookingsRefreshKey)
+                1 -> MyBookingsScreen(session, bookingsRefreshKey, onOpenChat = { bookingId -> rootNav.navigate("chat/$bookingId") })
                 2 -> OperatorDashboardScreen(session, onAddTrip = { rootNav.navigate("add_trip") })
                 3 -> ProfileScreen(
                     session,

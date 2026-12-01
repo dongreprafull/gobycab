@@ -254,9 +254,9 @@ fun AddTripScreen(session: Session, onBack: () -> Unit, onPosted: () -> Unit, on
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = viaStops, onValueChange = { viaStops = it }, label = { Text("Via stops (optional)") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(value = rideDate, onValueChange = { rideDate = it }, label = { Text("Date (YYYY-MM-DD)") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+            com.gobycab.app.ui.components.DateField("Date", rideDate) { rideDate = it }
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(value = departureTime, onValueChange = { departureTime = it }, label = { Text("Departure time (HH:MM)") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+            com.gobycab.app.ui.components.TimeField("Departure time", departureTime) { departureTime = it }
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = price, onValueChange = { price = it }, label = { Text("Price per seat (₹)") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))

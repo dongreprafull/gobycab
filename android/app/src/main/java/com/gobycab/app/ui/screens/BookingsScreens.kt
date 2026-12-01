@@ -55,7 +55,7 @@ import com.gobycab.app.ui.theme.GbcYellow
 import kotlinx.coroutines.launch
 
 @Composable
-fun MyBookingsScreen(session: Session, refreshKey: Int) {
+fun MyBookingsScreen(session: Session, refreshKey: Int, onOpenChat: (Int) -> Unit) {
     val context = LocalContext.current
     val api = remember { ApiClient.get(context, session) }
     val scope = rememberCoroutineScope()
@@ -89,7 +89,7 @@ fun MyBookingsScreen(session: Session, refreshKey: Int) {
                 if (list.isEmpty()) EmptyState("Abhi koi seat book nahi ki.")
                 else LazyColumn(Modifier.padding(16.dp)) {
                     items(list) { b ->
-                        PassengerBookingCard(b, onCancel = { reasonDialogFor = b.id }, onReview = { rating, comment ->
+                        PassengerBookingCard(b, onCancel = { reasonDialogFor = b.id }, onChat = { onOpenChat(b.id) }, onReview = { rating, comment ->
                             scope.launch {
                                 safeApiCall { api.bookingAction(BookingActionRequest(b.id, "review", rating = rating, comment = comment)) }
                                 reload()
@@ -106,7 +106,7 @@ fun MyBookingsScreen(session: Session, refreshKey: Int) {
                     items(list) { r ->
                         DriverRideCard(r, onAction = { bookingId, action ->
                             scope.launch { safeApiCall { api.bookingAction(BookingActionRequest(bookingId, action)) }; reload() }
-                        }, onCancel = { reasonDialogFor = it })
+                        }, onCancel = { reasonDialogFor = it }, onChat = { onOpenChat(it) })
                         Spacer(Modifier.height(12.dp))
                     }
                 }
@@ -127,7 +127,7 @@ fun MyBookingsScreen(session: Session, refreshKey: Int) {
 }
 
 @Composable
-private fun PassengerBookingCard(b: PassengerBooking, onCancel: () -> Unit, onReview: (Int, String) -> Unit) {
+private fun PassengerBookingCard(b: PassengerBooking, onCancel: () -> Unit, onChat: () -> Unit, onReview: (Int, String) -> Unit) {
     Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = GbcSurface), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -136,6 +136,10 @@ private fun PassengerBookingCard(b: PassengerBooking, onCancel: () -> Unit, onRe
             }
             Text("${b.ride_date} · ${b.departure_time} · ${b.seats_booked} seat(s)", color = GbcMuted, fontSize = 12.sp)
             Text("Driver: ${b.driver_name} · ₹${"%.2f".format(b.total_fare)}", color = GbcMuted, fontSize = 12.sp)
+            if (b.status in listOf("pending", "accepted", "completed")) {
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { SmallActionButton("Chat") { onChat() } }
+            }
             if (b.status == "pending" || b.status == "accepted") {
                 Spacer(Modifier.height(8.dp))
                 PrimaryButton("Cancel Booking", onClick = onCancel)
@@ -160,7 +164,7 @@ private fun PassengerBookingCard(b: PassengerBooking, onCancel: () -> Unit, onRe
 }
 
 @Composable
-private fun DriverRideCard(r: com.gobycab.app.data.MyRide, onAction: (Int, String) -> Unit, onCancel: (Int) -> Unit) {
+private fun DriverRideCard(r: com.gobycab.app.data.MyRide, onAction: (Int, String) -> Unit, onCancel: (Int) -> Unit, onChat: (Int) -> Unit) {
     Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = GbcSurface), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -184,10 +188,15 @@ private fun DriverRideCard(r: com.gobycab.app.data.MyRide, onAction: (Int, Strin
                     "pending" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
                         SmallActionButton("Accept") { onAction(b.id, "accept") }
                         SmallActionButton("Reject") { onAction(b.id, "reject") }
+                        SmallActionButton("Chat") { onChat(b.id) }
                     }
                     "accepted" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
                         SmallActionButton("Mark Completed") { onAction(b.id, "complete") }
                         SmallActionButton("Cancel") { onCancel(b.id) }
+                        SmallActionButton("Chat") { onChat(b.id) }
+                    }
+                    "completed" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                        SmallActionButton("Chat") { onChat(b.id) }
                     }
                 }
             }

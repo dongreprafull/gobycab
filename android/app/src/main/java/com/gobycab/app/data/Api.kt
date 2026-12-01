@@ -88,6 +88,57 @@ interface GoByCabApi {
         @Part("reporter_contact") reporterContact: okhttp3.RequestBody,
         @Part photo: MultipartBody.Part,
     ): ReportResponse
+
+    @GET("api/chat/thread.php")
+    suspend fun chatThread(@Query("booking_id") bookingId: Int): ChatThreadResponse
+
+    @POST("api/chat/send.php")
+    suspend fun sendMessage(@Body body: SendMessageRequest): ChatActionResponse
+
+    @POST("api/chat/request_phone.php")
+    suspend fun requestPhone(@Body body: BookingIdRequest): ChatActionResponse
+
+    @POST("api/chat/respond_phone.php")
+    suspend fun respondPhone(@Body body: RespondPhoneRequest): ChatActionResponse
+}
+
+/** Free OpenStreetMap geocoding (Nominatim) -- no API key needed. Used only to
+ * place From/To pins on the trip-details map; usage is tiny (a couple of
+ * lookups per screen view), well within Nominatim's fair-use policy. */
+interface NominatimApi {
+    @GET("search")
+    suspend fun search(
+        @Query("q") query: String,
+        @Query("format") format: String = "json",
+        @Query("limit") limit: Int = 1,
+    ): List<NominatimResult>
+}
+
+data class NominatimResult(val lat: String, val lon: String, val display_name: String? = null)
+
+object NominatimClient {
+    @Volatile private var api: NominatimApi? = null
+    fun get(): NominatimApi {
+        api?.let { return it }
+        synchronized(this) {
+            api?.let { return it }
+            val headerInterceptor = Interceptor { chain ->
+                val req = chain.request().newBuilder()
+                    .addHeader("User-Agent", "GoByCab-App/1.0 (contact: admin@gobycab.in)")
+                    .build()
+                chain.proceed(req)
+            }
+            val client = OkHttpClient.Builder().addInterceptor(headerInterceptor).build()
+            val built = Retrofit.Builder()
+                .baseUrl("https://nominatim.openstreetmap.org/")
+                .client(client)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build()
+            val created = built.create(NominatimApi::class.java)
+            api = created
+            return created
+        }
+    }
 }
 
 /** Simple API error surfaced to the UI (HTTP error body decoded, or a network failure message). */
