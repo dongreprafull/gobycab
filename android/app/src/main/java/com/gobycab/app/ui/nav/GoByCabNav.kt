@@ -173,6 +173,48 @@ private fun MainShell(session: Session, rootNav: NavHostController) {
     var tab by remember { mutableIntStateOf(0) }
     var bookingsRefreshKey by remember { mutableIntStateOf(0) }
     val name by session.userNameFlow.collectAsState(initial = null)
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    // There's no push server (Firebase) wired up yet, so this is the stand-in: while the app
+    // process is alive we poll chat + bookings every 20s and fire a local notification (with
+    // sound + vibration) for anything that changed since the last poll.
+    val notifPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) {}
+    LaunchedEffect(Unit) {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+        com.gobycab.app.notify.GbcNotifications.ensureChannel(context)
+        val api = com.gobycab.app.data.ApiClient.get(context, session)
+        while (true) {
+            runCatching {
+                com.gobycab.app.data.safeApiCall { api.chatInbox() }.onSuccess { resp ->
+                    session.diffAndRememberChat(resp.threads).forEach { t ->
+                        com.gobycab.app.notify.GbcNotifications.show(
+                            context,
+                            t.other_name,
+                            t.last_message ?: "${t.from_city} → ${t.to_city}",
+                        )
+                    }
+                }
+                com.gobycab.app.data.safeApiCall { api.myBookings() }.onSuccess { resp ->
+                    val passenger = resp.as_passenger.map { it.id to it.status }
+                    val driver = resp.as_driver.flatMap { ride -> ride.bookings.map { it.id to it.status } }
+                    val labels = (resp.as_passenger.associate { it.id to "${it.from_city} → ${it.to_city}" }) +
+                        resp.as_driver.flatMap { ride -> ride.bookings.map { it.id to "${ride.from_city} → ${ride.to_city}" } }.toMap()
+                    session.diffAndRememberBookingStatus(passenger + driver).forEach { (id, status) ->
+                        com.gobycab.app.notify.GbcNotifications.show(
+                            context,
+                            "Booking update",
+                            "${labels[id] ?: "Your ride"}: $status",
+                        )
+                    }
+                }
+            }
+            kotlinx.coroutines.delay(20_000)
+        }
+    }
 
     Scaffold(
         containerColor = GbcBlack,

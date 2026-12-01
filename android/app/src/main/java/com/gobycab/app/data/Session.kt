@@ -21,6 +21,8 @@ class Session(private val context: Context) {
         val USER_MOBILE = stringPreferencesKey("user_mobile")
         val IS_ADMIN = booleanPreferencesKey("is_admin")
         val SEARCH_HISTORY = stringPreferencesKey("search_history")
+        val SEEN_CHAT = stringPreferencesKey("seen_chat") // "bookingId~lastAt;..."
+        val SEEN_BOOKING_STATUS = stringPreferencesKey("seen_booking_status") // "bookingId~status;..."
     }
 
     val tokenFlow: Flow<String?> = context.dataStore.data.map { it[Keys.TOKEN] }
@@ -47,6 +49,51 @@ class Session(private val context: Context) {
             val updated = (listOf(entry) + existing.filterNot { it == entry }).take(8)
             prefs[Keys.SEARCH_HISTORY] = updated.joinToString(";")
         }
+    }
+
+    /**
+     * In-app notification support: returns the chat threads/bookings whose state is new since
+     * the last check, then remembers the new state. Used to beep/notify only once per change
+     * while the app is running (we don't have a push server, so this is a foreground poll).
+     */
+    suspend fun diffAndRememberChat(threads: List<ChatThread>): List<ChatThread> {
+        val raw = context.dataStore.data.first()[Keys.SEEN_CHAT] ?: ""
+        val firstEverPoll = raw.isBlank()
+        val seen = raw.split(";").filter { it.isNotBlank() }.associate { entry ->
+            val p = entry.split("~", limit = 2)
+            (p.getOrNull(0) ?: "") to (p.getOrNull(1) ?: "")
+        }
+        val changed = if (firstEverPoll) {
+            // Nothing to compare against yet (first poll after install/login) -- just baseline
+            // the current state silently instead of beeping for every existing thread at once.
+            emptyList()
+        } else {
+            threads.filter { t ->
+                val key = t.booking_id.toString()
+                val lastAt = t.last_at ?: ""
+                // Either a brand-new thread (new booking/chat) or an existing one with new activity.
+                lastAt.isNotBlank() && seen[key] != lastAt
+            }
+        }
+        context.dataStore.edit { prefs ->
+            prefs[Keys.SEEN_CHAT] = threads.joinToString(";") { "${it.booking_id}~${it.last_at ?: ""}" }
+        }
+        return changed
+    }
+
+    suspend fun diffAndRememberBookingStatus(items: List<Pair<Int, String>>): List<Pair<Int, String>> {
+        val raw = context.dataStore.data.first()[Keys.SEEN_BOOKING_STATUS] ?: ""
+        val firstEverPoll = raw.isBlank()
+        val seen = raw.split(";").filter { it.isNotBlank() }.associate { entry ->
+            val p = entry.split("~", limit = 2)
+            (p.getOrNull(0) ?: "") to (p.getOrNull(1) ?: "")
+        }
+        // Either a brand-new booking (new request) or an existing one whose status changed.
+        val changed = if (firstEverPoll) emptyList() else items.filter { (id, status) -> seen[id.toString()] != status }
+        context.dataStore.edit { prefs ->
+            prefs[Keys.SEEN_BOOKING_STATUS] = items.joinToString(";") { "${it.first}~${it.second}" }
+        }
+        return changed
     }
 
     suspend fun save(token: String, user: User) {
