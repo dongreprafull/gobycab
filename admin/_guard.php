@@ -1,8 +1,15 @@
 <?php
 require_once __DIR__ . '/../includes/functions.php';
-requireLogin();
+
+if (!currentUserId()) {
+    redirect('/admin/login.php');
+}
 $admin = currentUser();
 if (!$admin || !$admin['is_admin']) {
-    http_response_code(403);
-    die('Admin access only.');
+    session_destroy();
+    redirect('/admin/login.php');
+}
+if (!empty($admin['is_suspended'])) {
+    session_destroy();
+    redirect('/admin/login.php');
 }

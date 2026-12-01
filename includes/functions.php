@@ -127,3 +127,12 @@ function redirect(string $path): void {
     header("Location: $path");
     exit;
 }
+
+/* ---------------- Admin panel helpers ----------------------------- */
+
+/** Records an admin action for the "verification history" / "track history" views. */
+function logAdminAction(int $adminId, string $action, string $targetType, ?int $targetId, ?string $notes = null): void {
+    global $pdo;
+    $pdo->prepare('INSERT INTO admin_action_log (admin_id, action, target_type, target_id, notes) VALUES (?, ?, ?, ?, ?)')
+        ->execute([$adminId, $action, $targetType, $targetId, $notes]);
+}
