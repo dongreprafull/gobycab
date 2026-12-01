@@ -20,12 +20,34 @@ class Session(private val context: Context) {
         val USER_NAME = stringPreferencesKey("user_name")
         val USER_MOBILE = stringPreferencesKey("user_mobile")
         val IS_ADMIN = booleanPreferencesKey("is_admin")
+        val SEARCH_HISTORY = stringPreferencesKey("search_history")
     }
 
     val tokenFlow: Flow<String?> = context.dataStore.data.map { it[Keys.TOKEN] }
     val userNameFlow: Flow<String?> = context.dataStore.data.map { it[Keys.USER_NAME] }
     val userMobileFlow: Flow<String?> = context.dataStore.data.map { it[Keys.USER_MOBILE] }
     val isAdminFlow: Flow<Boolean> = context.dataStore.data.map { it[Keys.IS_ADMIN] ?: false }
+
+    /** Recent ride searches, newest first, as (from, to) pairs. Capped at 8 entries. */
+    val searchHistoryFlow: Flow<List<Pair<String, String>>> = context.dataStore.data.map { prefs ->
+        val raw = prefs[Keys.SEARCH_HISTORY] ?: ""
+        if (raw.isBlank()) emptyList()
+        else raw.split(";").mapNotNull { entry ->
+            val parts = entry.split("~")
+            if (parts.size == 2 && (parts[0].isNotBlank() || parts[1].isNotBlank())) parts[0] to parts[1] else null
+        }
+    }
+
+    suspend fun addSearchHistory(from: String, to: String) {
+        if (from.isBlank() && to.isBlank()) return
+        context.dataStore.edit { prefs ->
+            val raw = prefs[Keys.SEARCH_HISTORY] ?: ""
+            val existing = if (raw.isBlank()) emptyList() else raw.split(";")
+            val entry = "${from.trim()}~${to.trim()}"
+            val updated = (listOf(entry) + existing.filterNot { it == entry }).take(8)
+            prefs[Keys.SEARCH_HISTORY] = updated.joinToString(";")
+        }
+    }
 
     suspend fun save(token: String, user: User) {
         context.dataStore.edit {

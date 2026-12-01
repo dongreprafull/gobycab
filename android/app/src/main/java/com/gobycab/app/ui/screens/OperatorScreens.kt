@@ -222,6 +222,9 @@ fun AddTripScreen(session: Session, onBack: () -> Unit, onPosted: () -> Unit, on
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     var blocked by remember { mutableStateOf<String?>(null) }
+    var fromPoint by remember { mutableStateOf<org.osmdroid.util.GeoPoint?>(null) }
+    var toPoint by remember { mutableStateOf<org.osmdroid.util.GeoPoint?>(null) }
+    var locationError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         safeApiCall { api.myVehicles() }.onSuccess { vehicles = it.vehicles.filter { v -> v.status == "approved" } }
@@ -229,6 +232,16 @@ fun AddTripScreen(session: Session, onBack: () -> Unit, onPosted: () -> Unit, on
             if (it.blocked_for_dues) blocked = "Pichla due ₹${"%.2f".format(it.pending_due_amount)} clear nahi hua hai. Clear due for next ride."
             else if (it.blocked_for_cancellations_today) blocked = "Aaj 2 baar cancel ho chuka hai, kal try karo."
         }
+    }
+
+    // Best-effort live map preview -- debounced so we don't hit Nominatim on every keystroke.
+    LaunchedEffect(fromCity) {
+        kotlinx.coroutines.delay(600)
+        fromPoint = com.gobycab.app.ui.components.geocodeCity(fromCity)
+    }
+    LaunchedEffect(toCity) {
+        kotlinx.coroutines.delay(600)
+        toPoint = com.gobycab.app.ui.components.geocodeCity(toCity)
     }
 
     Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
@@ -249,10 +262,21 @@ fun AddTripScreen(session: Session, onBack: () -> Unit, onPosted: () -> Unit, on
                 vehicles.forEach { v -> ChoiceChip(v.vehicle_number, selectedVehicle?.id == v.id) { selectedVehicle = v } }
             }
             OutlinedTextField(value = fromCity, onValueChange = { fromCity = it }, label = { Text("From") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(8.dp))
+            com.gobycab.app.ui.components.UseCurrentLocationButton(
+                onResolved = { city, point -> fromCity = city; fromPoint = point; locationError = null },
+                onError = { locationError = it },
+            )
+            if (locationError != null) {
+                Text(locationError ?: "", color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(bottom = 4.dp))
+            }
+            Spacer(Modifier.height(4.dp))
             OutlinedTextField(value = toCity, onValueChange = { toCity = it }, label = { Text("To") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = viaStops, onValueChange = { viaStops = it }, label = { Text("Via stops (optional)") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+            if (fromPoint != null || toPoint != null) {
+                Spacer(Modifier.height(10.dp))
+                com.gobycab.app.ui.components.RouteMap(fromPoint, toPoint, fromCity, toCity)
+            }
             Spacer(Modifier.height(8.dp))
             com.gobycab.app.ui.components.DateField("Date", rideDate) { rideDate = it }
             Spacer(Modifier.height(8.dp))

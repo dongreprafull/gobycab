@@ -38,8 +38,8 @@ private object Routes {
     const val SPLASH = "splash"
     const val ONBOARDING = "onboarding"
     const val ROLE = "role"
-    const val LOGIN = "login"
-    const val COMPLETE_PROFILE = "complete_profile"
+    const val LOGIN = "login/{role}"
+    const val COMPLETE_PROFILE = "complete_profile/{role}"
     const val MAIN = "main"
     const val SEARCH_RESULTS = "search_results?from={from}&to={to}&date={date}&ac={ac}"
     const val TRIP_DETAILS = "trip_details/{rideId}"
@@ -59,9 +59,10 @@ fun GoByCabNavHost(session: Session) {
 
     NavHost(navController = navController, startDestination = Routes.SPLASH) {
         composable(Routes.SPLASH) {
-            SplashScreen(onDone = {
-                navController.navigate(Routes.ONBOARDING) { popUpTo(Routes.SPLASH) { inclusive = true } }
-            })
+            SplashScreen(session) { loggedIn ->
+                val dest = if (loggedIn) Routes.MAIN else Routes.ONBOARDING
+                navController.navigate(dest) { popUpTo(Routes.SPLASH) { inclusive = true } }
+            }
         }
         composable(Routes.ONBOARDING) {
             OnboardingScreen(onNext = {
@@ -70,19 +71,24 @@ fun GoByCabNavHost(session: Session) {
         }
         composable(Routes.ROLE) {
             RoleScreen(
-                onPassenger = { navController.navigate(Routes.LOGIN) },
-                onOperator = { navController.navigate(Routes.LOGIN) },
+                onPassenger = { navController.navigate("login/passenger") },
+                onOperator = { navController.navigate("login/operator") },
             )
         }
-        composable(Routes.LOGIN) {
+        composable(Routes.LOGIN, arguments = listOf(navArgument("role") { type = NavType.StringType; defaultValue = "passenger" })) { entry ->
+            val role = entry.arguments?.getString("role") ?: "passenger"
             LoginScreen(session) { needsProfile ->
-                val dest = if (needsProfile) Routes.COMPLETE_PROFILE else Routes.MAIN
+                val dest = if (needsProfile) "complete_profile/$role" else Routes.MAIN
                 navController.navigate(dest) { popUpTo(Routes.SPLASH) { inclusive = true } }
             }
         }
-        composable(Routes.COMPLETE_PROFILE) {
+        composable(Routes.COMPLETE_PROFILE, arguments = listOf(navArgument("role") { type = NavType.StringType; defaultValue = "passenger" })) { entry ->
+            val role = entry.arguments?.getString("role") ?: "passenger"
             CompleteProfileScreen(session) {
+                // New operators land on the home tab with vehicle registration pushed on top,
+                // so the back button still has somewhere sensible to go; passengers just land on it.
                 navController.navigate(Routes.MAIN) { popUpTo(Routes.SPLASH) { inclusive = true } }
+                if (role == "operator") navController.navigate(Routes.ADD_VEHICLE)
             }
         }
         composable(Routes.MAIN) {
@@ -180,7 +186,7 @@ private fun MainShell(session: Session, rootNav: NavHostController) {
     ) { padding ->
         androidx.compose.foundation.layout.Box(modifier = Modifier.padding(padding).background(GbcBlack)) {
             when (tab) {
-                0 -> HomeSearchScreen(name) { from, to, date, ac ->
+                0 -> HomeSearchScreen(session, name) { from, to, date, ac ->
                     val enc = { s: String -> java.net.URLEncoder.encode(s, "UTF-8") }
                     rootNav.navigate("search_results?from=${enc(from)}&to=${enc(to)}&date=${enc(date)}&ac=$ac")
                 }

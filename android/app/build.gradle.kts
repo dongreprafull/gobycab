@@ -68,4 +68,8 @@ dependencies {
 
     // Free map rendering (OpenStreetMap tiles) -- no API key needed.
     implementation("org.osmdroid:osmdroid-android:6.1.18")
+
+    // Device GPS location for the "Use current location" buttons.
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
 }

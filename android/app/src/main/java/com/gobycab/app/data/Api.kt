@@ -112,9 +112,31 @@ interface NominatimApi {
         @Query("format") format: String = "json",
         @Query("limit") limit: Int = 1,
     ): List<NominatimResult>
+
+    @GET("reverse")
+    suspend fun reverse(
+        @Query("lat") lat: Double,
+        @Query("lon") lon: Double,
+        @Query("format") format: String = "json",
+        @Query("zoom") zoom: Int = 10,
+    ): NominatimReverseResult
 }
 
 data class NominatimResult(val lat: String, val lon: String, val display_name: String? = null)
+
+data class NominatimReverseResult(val display_name: String? = null, val address: NominatimAddress? = null)
+
+data class NominatimAddress(
+    val city: String? = null,
+    val town: String? = null,
+    val village: String? = null,
+    val suburb: String? = null,
+    val state_district: String? = null,
+    val state: String? = null,
+) {
+    /** Best-guess city/town label for a reverse-geocoded point. */
+    fun bestLabel(): String? = city ?: town ?: village ?: suburb ?: state_district ?: state
+}
 
 object NominatimClient {
     @Volatile private var api: NominatimApi? = null

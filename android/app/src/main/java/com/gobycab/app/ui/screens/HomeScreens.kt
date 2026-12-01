@@ -56,11 +56,31 @@ import com.gobycab.app.ui.theme.GbcYellow
 import kotlinx.coroutines.launch
 
 @Composable
-fun HomeSearchScreen(userName: String?, onSearch: (from: String, to: String, date: String, acOnly: Boolean) -> Unit) {
+fun HomeSearchScreen(session: Session, userName: String?, onSearch: (from: String, to: String, date: String, acOnly: Boolean) -> Unit) {
     var from by remember { mutableStateOf("") }
     var to by remember { mutableStateOf("") }
     var date by remember { mutableStateOf("") }
     var acOnly by remember { mutableStateOf(false) }
+    var fromPoint by remember { mutableStateOf<org.osmdroid.util.GeoPoint?>(null) }
+    var toPoint by remember { mutableStateOf<org.osmdroid.util.GeoPoint?>(null) }
+    var locationError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val history by session.searchHistoryFlow.collectAsState(initial = emptyList())
+
+    fun runSearch(f: String, t: String) {
+        scope.launch { session.addSearchHistory(f, t) }
+        onSearch(f, t, date, acOnly)
+    }
+
+    // Best-effort live map preview -- debounced so we don't hit Nominatim on every keystroke.
+    LaunchedEffect(from) {
+        kotlinx.coroutines.delay(600)
+        fromPoint = com.gobycab.app.ui.components.geocodeCity(from)
+    }
+    LaunchedEffect(to) {
+        kotlinx.coroutines.delay(600)
+        toPoint = com.gobycab.app.ui.components.geocodeCity(to)
+    }
 
     Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
         Column(modifier = Modifier.fillMaxWidth().background(GbcBlack).padding(20.dp)) {
@@ -68,7 +88,11 @@ fun HomeSearchScreen(userName: String?, onSearch: (from: String, to: String, dat
             Text("Where do you want to travel?", color = GbcMuted, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp, bottom = 16.dp))
 
             SearchField("From", from) { from = it }
-            Spacer(Modifier.height(10.dp))
+            com.gobycab.app.ui.components.UseCurrentLocationButton(
+                onResolved = { city, point -> from = city; fromPoint = point; locationError = null },
+                onError = { locationError = it },
+            )
+            Spacer(Modifier.height(6.dp))
             SearchField("To", to) { to = it }
             Spacer(Modifier.height(10.dp))
             com.gobycab.app.ui.components.DateField("Travel Date", date) { date = it }
@@ -80,8 +104,41 @@ fun HomeSearchScreen(userName: String?, onSearch: (from: String, to: String, dat
                 )
                 Text("AC only", color = Color.White)
             }
-            Spacer(Modifier.height(16.dp))
-            PrimaryButton("Search Cabs", onClick = { onSearch(from, to, date, acOnly) })
+            if (locationError != null) {
+                Text(locationError ?: "", color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+            }
+
+            if (fromPoint != null || toPoint != null) {
+                Spacer(Modifier.height(4.dp))
+                com.gobycab.app.ui.components.RouteMap(fromPoint, toPoint, from, to)
+                Spacer(Modifier.height(12.dp))
+            }
+
+            Spacer(Modifier.height(4.dp))
+            PrimaryButton("Search Cabs", onClick = { runSearch(from, to) })
+
+            if (history.isNotEmpty()) {
+                Spacer(Modifier.height(22.dp))
+                Text("Recent Searches", color = GbcMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                history.forEach { (hf, ht) ->
+                    Card(
+                        onClick = { from = hf; to = ht; runSearch(hf, ht) },
+                        shape = RoundedCornerShape(10.dp),
+                        colors = CardDefaults.cardColors(containerColor = GbcSurface),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.LocationOn, contentDescription = null, tint = GbcMuted)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                if (hf.isNotBlank() && ht.isNotBlank()) "$hf → $ht" else hf.ifBlank { ht },
+                                color = Color.White, fontSize = 14.sp,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

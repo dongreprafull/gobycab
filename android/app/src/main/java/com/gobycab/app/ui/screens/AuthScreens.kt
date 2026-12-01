@@ -54,22 +54,23 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
-fun SplashScreen(onDone: () -> Unit) {
-    LaunchedEffect(Unit) { delay(1200); onDone() }
+fun SplashScreen(session: Session, onDone: (loggedIn: Boolean) -> Unit) {
+    LaunchedEffect(Unit) {
+        val token = session.currentToken()
+        delay(900)
+        onDone(!token.isNullOrBlank())
+    }
     Box(
         modifier = Modifier.fillMaxSize().background(GbcBlack),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier = Modifier.size(84.dp).background(GbcYellow, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Filled.DirectionsCar, contentDescription = null, tint = GbcBlack, modifier = Modifier.size(44.dp))
-            }
-            Spacer(Modifier.height(20.dp))
-            Text("GoByCab", color = GbcYellow, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-            Spacer(Modifier.height(6.dp))
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(com.gobycab.app.R.drawable.logo_gobycab),
+                contentDescription = "GoByCab",
+                modifier = Modifier.size(180.dp),
+            )
+            Spacer(Modifier.height(10.dp))
             Text("Book Seats in Verified Tourist Cabs", color = Color.White, fontSize = 14.sp)
         }
     }
@@ -99,6 +100,11 @@ fun OnboardingScreen(onNext: () -> Unit) {
 fun RoleScreen(onPassenger: () -> Unit, onOperator: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize().background(GbcBlack).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(modifier = Modifier.fillMaxWidth()) {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(com.gobycab.app.R.drawable.logo_gobycab),
+                contentDescription = "GoByCab",
+                modifier = Modifier.size(90.dp).padding(bottom = 10.dp),
+            )
             Text("Choose Role", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(20.dp))
             RoleCard("Passenger", "Book seats & travel", Icons.Filled.Group, onPassenger)
