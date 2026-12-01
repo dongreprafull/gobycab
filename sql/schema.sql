@@ -207,3 +207,125 @@ CREATE TABLE phone_share (
     status          ENUM('none','requested','approved','declined') NOT NULL DEFAULT 'none',
     updated_at      DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
+-- Admin panel support: suspension flags, admin roles, extra statuses,
+-- document expiry, moderation, and new modules (support tickets,
+-- content pages, FAQ, banners, cities, routes, vehicle categories,
+-- notification log, admin action log). Applied to an existing live
+-- DB via a one-time migration script (see admin panel build notes).
+-- ---------------------------------------------------------------
+ALTER TABLE users
+    ADD COLUMN is_suspended TINYINT(1) NOT NULL DEFAULT 0,
+    ADD COLUMN admin_role VARCHAR(20) NULL; -- e.g. 'super_admin', 'support' -- NULL for non-admins
+
+ALTER TABLE vehicles
+    MODIFY status ENUM('pending','approved','rejected','suspended') NOT NULL DEFAULT 'pending',
+    ADD COLUMN permit_expiry DATE NULL;
+
+ALTER TABLE rides
+    MODIFY status ENUM('live','full','completed','cancelled','suspended') NOT NULL DEFAULT 'live';
+
+ALTER TABLE misuse_reports
+    MODIFY status ENUM('new','under_review','forwarded','verified','dismissed','closed') NOT NULL DEFAULT 'new',
+    ADD COLUMN admin_notes TEXT NULL;
+
+ALTER TABLE reviews
+    ADD COLUMN hidden TINYINT(1) NOT NULL DEFAULT 0,
+    ADD COLUMN flagged TINYINT(1) NOT NULL DEFAULT 0;
+
+CREATE TABLE support_tickets (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    user_id     INT NULL,
+    name        VARCHAR(120) NULL,
+    contact     VARCHAR(150) NULL,
+    subject     VARCHAR(150) NOT NULL,
+    message     TEXT NOT NULL,
+    status      ENUM('open','in_progress','resolved','closed') NOT NULL DEFAULT 'open',
+    admin_reply TEXT NULL,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE content_pages (
+    slug        VARCHAR(40) PRIMARY KEY,
+    title       VARCHAR(150) NOT NULL,
+    body        MEDIUMTEXT NULL,
+    updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+INSERT INTO content_pages (slug, title, body) VALUES
+    ('about', 'About Us', ''),
+    ('terms', 'Terms & Conditions', ''),
+    ('privacy', 'Privacy Policy', ''),
+    ('cancellation', 'Cancellation Policy', ''),
+    ('safety', 'Safety Information', '');
+
+CREATE TABLE faqs (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    question    VARCHAR(255) NOT NULL,
+    answer      TEXT NOT NULL,
+    sort_order  INT NOT NULL DEFAULT 0,
+    active      TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB;
+
+CREATE TABLE banners (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    image_path  VARCHAR(255) NOT NULL,
+    link_url    VARCHAR(255) NULL,
+    sort_order  INT NOT NULL DEFAULT 0,
+    active      TINYINT(1) NOT NULL DEFAULT 1,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE cities (
+    id      INT AUTO_INCREMENT PRIMARY KEY,
+    name    VARCHAR(100) NOT NULL UNIQUE,
+    active  TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB;
+
+CREATE TABLE routes (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    from_city   VARCHAR(100) NOT NULL,
+    to_city     VARCHAR(100) NOT NULL,
+    active      TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB;
+
+CREATE TABLE vehicle_categories (
+    id      INT AUTO_INCREMENT PRIMARY KEY,
+    seats   TINYINT UNSIGNED NOT NULL,
+    label   VARCHAR(60) NOT NULL,
+    active  TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB;
+
+INSERT INTO vehicle_categories (seats, label) VALUES (4,'4-Seater'), (6,'6-Seater'), (7,'7-Seater'), (8,'8-Seater');
+
+CREATE TABLE notification_log (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    title       VARCHAR(150) NOT NULL,
+    message     TEXT NOT NULL,
+    audience    ENUM('all','passengers','operators','single') NOT NULL DEFAULT 'all',
+    target_user_id INT NULL,
+    channel     ENUM('push','email') NOT NULL DEFAULT 'push',
+    sent_count  INT NOT NULL DEFAULT 0,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE admin_action_log (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    admin_id    INT NOT NULL,
+    action      VARCHAR(100) NOT NULL,
+    target_type VARCHAR(40) NOT NULL,
+    target_id   INT NULL,
+    notes       VARCHAR(255) NULL,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX (target_type, target_id)
+) ENGINE=InnoDB;
+
+INSERT INTO settings (setting_key, setting_value) VALUES
+    ('app_name', 'GoByCab'),
+    ('support_email', 'admin@gobycab.in'),
+    ('support_phone', ''),
+    ('notifications_email_enabled', '1'),
+    ('verification_requirements', 'Tourist Permit Certificate (RTO issued), RC (Registration Certificate), Driving License, clear vehicle photo. All 4 are mandatory before a vehicle can be approved.')
+    ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value);
