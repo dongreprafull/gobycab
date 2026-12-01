@@ -1,11 +1,20 @@
 <?php
-// Database connection (PDO). Fill in real credentials on the hosting server.
-// For local/dev testing, copy this file to db.local.php and adjust, or set env vars.
+// Database connection (PDO).
+//
+// Real credentials never live in this repo (it's public on GitHub). On any
+// real server, create includes/db.local.php (gitignored) defining $DB_HOST /
+// $DB_NAME / $DB_USER / $DB_PASS, and it's picked up automatically below.
+// Env vars are the fallback for setups that support them.
 
 $DB_HOST = getenv('GOBYCAB_DB_HOST') ?: '127.0.0.1';
 $DB_NAME = getenv('GOBYCAB_DB_NAME') ?: 'gobycab';
 $DB_USER = getenv('GOBYCAB_DB_USER') ?: 'root';
 $DB_PASS = getenv('GOBYCAB_DB_PASS') ?: '';
+
+$localConfig = __DIR__ . '/db.local.php';
+if (file_exists($localConfig)) {
+    require $localConfig; // may override $DB_HOST / $DB_NAME / $DB_USER / $DB_PASS
+}
 
 try {
     $pdo = new PDO(
