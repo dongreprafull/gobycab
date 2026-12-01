@@ -184,3 +184,26 @@ CREATE TABLE api_tokens (
     created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
     INDEX (user_id)
 ) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------
+-- Per-booking chat between driver and passenger, plus a symmetric
+-- "request phone number" flow: either side can request, either side
+-- approves, and once approved BOTH see each other's number and can
+-- call directly. Also auto-created on demand by includes/api.php.
+-- ---------------------------------------------------------------
+CREATE TABLE chat_messages (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    booking_id  INT NOT NULL,
+    sender_id   INT NOT NULL,
+    kind        ENUM('text','phone_request','phone_approved','phone_declined') NOT NULL DEFAULT 'text',
+    message     VARCHAR(1000) NULL,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX (booking_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE phone_share (
+    booking_id      INT PRIMARY KEY,
+    requested_by    INT NULL,
+    status          ENUM('none','requested','approved','declined') NOT NULL DEFAULT 'none',
+    updated_at      DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
