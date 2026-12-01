@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,6 +69,7 @@ fun AddVehicleScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
     var loading by remember { mutableStateOf(false) }
     val docs = remember { mutableStateOf(mapOf<String, java.io.File?>("permit_doc" to null, "rc_doc" to null, "dl_doc" to null, "vehicle_photo" to null)) }
 
+    @Composable
     fun pickFileLauncher(key: String) = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             val file = java.io.File(context.cacheDir, "${key}_${System.currentTimeMillis()}.jpg")
