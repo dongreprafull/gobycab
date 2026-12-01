@@ -28,8 +28,10 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # ubuntu-latest runners already ship a configured Android SDK
+      # (ANDROID_HOME, platforms, build-tools); no separate setup action
+      # needed, and the common one defaults to a package that no longer
+      # exists in Google's repository.
 
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
