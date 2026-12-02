@@ -120,7 +120,7 @@ fun TimeField(label: String, value: String, onChange: (String) -> Unit) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { open = false },
             containerColor = GbcSurface,
-            title = { Text("Select time", color = Color.White) },
+            title = { Text("Select time", color = com.gobycab.app.ui.theme.GbcTextDark) },
             text = { TimePicker(state = state) },
             confirmButton = {
                 TextButton(onClick = {

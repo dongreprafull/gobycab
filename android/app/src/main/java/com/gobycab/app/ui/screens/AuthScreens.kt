@@ -46,8 +46,10 @@ import com.gobycab.app.data.OtpVerifyRequest
 import com.gobycab.app.data.Session
 import com.gobycab.app.data.safeApiCall
 import com.gobycab.app.ui.components.PrimaryButton
+import com.gobycab.app.ui.theme.GbcBg
 import com.gobycab.app.ui.theme.GbcBlack
 import com.gobycab.app.ui.theme.GbcMuted
+import com.gobycab.app.ui.theme.GbcTextDark
 import com.gobycab.app.ui.theme.GbcYellow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -61,7 +63,7 @@ fun SplashScreen(session: Session, onDone: (loggedIn: Boolean) -> Unit) {
         onDone(!token.isNullOrBlank())
     }
     Box(
-        modifier = Modifier.fillMaxSize().background(GbcBlack),
+        modifier = Modifier.fillMaxSize().background(GbcBg),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -71,18 +73,18 @@ fun SplashScreen(session: Session, onDone: (loggedIn: Boolean) -> Unit) {
                 modifier = Modifier.size(180.dp),
             )
             Spacer(Modifier.height(10.dp))
-            Text("Book Seats in Verified Tourist Cabs", color = Color.White, fontSize = 14.sp)
+            Text("Book Seats in Verified Tourist Cabs", color = GbcTextDark, fontSize = 14.sp)
         }
     }
 }
 
 @Composable
 fun OnboardingScreen(onNext: () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize().background(GbcBlack).padding(28.dp)) {
+    Box(modifier = Modifier.fillMaxSize().background(GbcBg).padding(28.dp)) {
         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Filled.DirectionsCar, contentDescription = null, tint = GbcYellow, modifier = Modifier.size(90.dp))
             Spacer(Modifier.height(24.dp))
-            Text("Travel Together,\nSave More", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text("Travel Together,\nSave More", color = GbcTextDark, fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Spacer(Modifier.height(16.dp))
             listOf("Verified Tourist Vehicles", "Comfortable & Safe Travel", "No Booking Fee for Passengers").forEach {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
@@ -98,14 +100,14 @@ fun OnboardingScreen(onNext: () -> Unit) {
 
 @Composable
 fun RoleScreen(onPassenger: () -> Unit, onOperator: () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize().background(GbcBlack).padding(24.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.fillMaxSize().background(GbcBg).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(modifier = Modifier.fillMaxWidth()) {
             androidx.compose.foundation.Image(
                 painter = androidx.compose.ui.res.painterResource(com.gobycab.app.R.drawable.logo_gobycab),
                 contentDescription = "GoByCab",
                 modifier = Modifier.size(90.dp).padding(bottom = 10.dp),
             )
-            Text("Choose Role", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text("Choose Role", color = GbcTextDark, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(20.dp))
             RoleCard("Passenger", "Book seats & travel", Icons.Filled.Group, onPassenger)
             Spacer(Modifier.height(14.dp))
@@ -120,15 +122,16 @@ private fun RoleCard(title: String, subtitle: String, icon: androidx.compose.ui.
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1C1C)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEEEEEE)),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(modifier = Modifier.size(46.dp).background(GbcYellow, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = GbcBlack)
+                Icon(icon, contentDescription = null, tint = GbcTextDark)
             }
             Spacer(Modifier.width(14.dp))
             Column {
-                Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(title, color = GbcTextDark, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(subtitle, color = GbcMuted, fontSize = 13.sp)
             }
         }
@@ -148,9 +151,9 @@ fun LoginScreen(session: Session, onLoggedIn: (needsProfile: Boolean) -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize().background(GbcBlack).padding(24.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.fillMaxSize().background(GbcBg).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Text("GoByCab", color = GbcYellow, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Login", color = GbcTextDark, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
             Text(
                 if (step == "mobile") "Enter your mobile number to continue" else "Enter OTP sent to +91 $mobile",
                 color = GbcMuted, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp, bottom = 20.dp)
@@ -234,9 +237,9 @@ fun CompleteProfileScreen(session: Session, onDone: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize().background(GbcBlack).padding(24.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.fillMaxSize().background(GbcBg).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Text("Complete your profile", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Complete your profile", color = GbcTextDark, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(18.dp))
             if (error != null) Text(error ?: "", color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 10.dp))
             OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Full name") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
@@ -266,7 +269,7 @@ fun fieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedBorderColor = GbcMuted,
     focusedLabelColor = GbcYellow,
     unfocusedLabelColor = GbcMuted,
-    focusedTextColor = Color.White,
-    unfocusedTextColor = Color.White,
+    focusedTextColor = GbcTextDark,
+    unfocusedTextColor = GbcTextDark,
     cursorColor = GbcYellow,
 )

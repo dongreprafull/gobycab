@@ -59,7 +59,8 @@ fun SecondaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> 
         onClick = onClick,
         modifier = modifier.fillMaxWidth().height(50.dp),
         shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = GbcYellow),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFDDDDDD)),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = com.gobycab.app.ui.theme.GbcTextDark),
     ) {
         Text(text, fontWeight = FontWeight.SemiBold)
     }
@@ -83,7 +84,7 @@ fun AcBadge(acType: String) {
     val isAc = acType == "AC"
     Box(
         modifier = Modifier
-            .background(if (isAc) GbcYellow else Color(0xFF3A3A3A), RoundedCornerShape(20.dp))
+            .background(if (isAc) GbcYellow else Color(0xFFECECEC), RoundedCornerShape(20.dp))
             .padding(horizontal = 10.dp, vertical = 3.dp)
     ) {
         Text(
@@ -112,12 +113,12 @@ fun StatusPill(status: String) {
 @Composable
 fun SeatChip(label: String, available: Boolean, selected: Boolean, onClick: () -> Unit) {
     val bg = when {
-        !available -> Color(0xFF2A2A2A)
+        !available -> Color(0xFFE0E0E0)
         selected -> GbcYellow
         else -> GbcBlack
     }
     val border = when {
-        !available -> Color(0xFF3A3A3A)
+        !available -> Color(0xFFCCCCCC)
         selected -> GbcYellow
         else -> GbcYellow
     }

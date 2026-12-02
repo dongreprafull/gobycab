@@ -48,9 +48,11 @@ import com.gobycab.app.data.safeApiCall
 import com.gobycab.app.ui.components.EmptyState
 import com.gobycab.app.ui.components.PrimaryButton
 import com.gobycab.app.ui.components.StatusPill
+import com.gobycab.app.ui.theme.GbcBg
 import com.gobycab.app.ui.theme.GbcBlack
 import com.gobycab.app.ui.theme.GbcMuted
 import com.gobycab.app.ui.theme.GbcSurface
+import com.gobycab.app.ui.theme.GbcTextDark
 import com.gobycab.app.ui.theme.GbcYellow
 import kotlinx.coroutines.launch
 
@@ -75,9 +77,9 @@ fun MyBookingsScreen(session: Session, refreshKey: Int, onOpenChat: (Int) -> Uni
     }
     LaunchedEffect(refreshKey) { reload() }
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
-        Text("My Rides", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
-        TabRow(selectedTabIndex = tab, containerColor = GbcBlack, contentColor = GbcYellow) {
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
+        Text("My Rides", color = GbcTextDark, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+        TabRow(selectedTabIndex = tab, containerColor = GbcBg, contentColor = GbcYellow) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("As Passenger") })
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("As Driver") })
         }
@@ -131,7 +133,7 @@ private fun PassengerBookingCard(b: PassengerBooking, onCancel: () -> Unit, onCh
     Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = GbcSurface), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${b.from_city} → ${b.to_city}", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("${b.from_city} → ${b.to_city}", color = GbcTextDark, fontWeight = FontWeight.Bold)
                 StatusPill(b.status)
             }
             Text("${b.ride_date} · ${b.departure_time} · ${b.seats_booked} seat(s)", color = GbcMuted, fontSize = 12.sp)
@@ -168,7 +170,7 @@ private fun DriverRideCard(r: com.gobycab.app.data.MyRide, onAction: (Int, Strin
     Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = GbcSurface), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${r.from_city} → ${r.to_city}", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("${r.from_city} → ${r.to_city}", color = GbcTextDark, fontWeight = FontWeight.Bold)
                 StatusPill(r.status)
             }
             Text("${r.ride_date} · ${r.departure_time}", color = GbcMuted, fontSize = 12.sp)
@@ -179,7 +181,7 @@ private fun DriverRideCard(r: com.gobycab.app.data.MyRide, onAction: (Int, Strin
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column {
-                        Text(b.passenger_name, color = Color.White, fontSize = 13.sp)
+                        Text(b.passenger_name, color = GbcTextDark, fontSize = 13.sp)
                         Text("${b.seats_booked} seat(s) · ₹${"%.2f".format(b.total_fare)}", color = GbcMuted, fontSize = 11.sp)
                     }
                     StatusPill(b.status)
@@ -222,7 +224,7 @@ fun CancelReasonDialog(title: String = "Cancellation reason", onDismiss: () -> U
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = GbcSurface,
-        title = { Text(title, color = Color.White) },
+        title = { Text(title, color = GbcTextDark) },
         text = {
             OutlinedTextField(value = reason, onValueChange = { reason = it }, placeholder = { Text("A reason is required") }, colors = fieldColors())
         },
@@ -239,12 +241,12 @@ fun ProfileScreen(session: Session, onLogout: () -> Unit, onAddVehicle: () -> Un
     val mobile by session.userMobileFlow.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack).padding(20.dp)) {
-        Text("Profile", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg).padding(20.dp)) {
+        Text("Profile", color = GbcTextDark, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
         Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = GbcSurface), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
-                Text(name ?: "", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(name ?: "", color = GbcTextDark, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(mobile ?: "", color = GbcMuted, fontSize = 13.sp)
             }
         }
@@ -264,7 +266,7 @@ private fun ProfileRow(label: String, onClick: () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = GbcSurface),
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
     ) {
-        Text(label, color = Color.White, modifier = Modifier.padding(16.dp))
+        Text(label, color = GbcTextDark, modifier = Modifier.padding(16.dp))
     }
 }
 
@@ -289,7 +291,7 @@ fun ReportVehicleScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
         TopBarRow("Report Vehicle", onBack)
         Column(Modifier.padding(20.dp)) {
             Text("Report if you found a private or unverified vehicle being used as tourist.", color = GbcMuted, fontSize = 13.sp)

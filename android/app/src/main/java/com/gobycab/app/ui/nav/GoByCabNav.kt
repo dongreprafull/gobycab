@@ -1,8 +1,14 @@
 package com.gobycab.app.ui.nav
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.ChatBubble
@@ -12,6 +18,7 @@ import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -25,7 +32,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
@@ -37,6 +52,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.gobycab.app.data.Session
 import com.gobycab.app.ui.screens.*
+import com.gobycab.app.ui.theme.GbcBg
 import com.gobycab.app.ui.theme.GbcBlack
 import com.gobycab.app.ui.theme.GbcMuted
 import com.gobycab.app.ui.theme.GbcYellow
@@ -58,14 +74,20 @@ private object Routes {
     const val EDIT_TRIP = "edit_trip/{rideId}"
     const val DUES = "dues"
     const val CHAT = "chat/{bookingId}"
+    const val PROFILE = "profile"
 }
 
 @androidx.compose.foundation.layout.ExperimentalLayoutApi
 @Composable
 fun GoByCabNavHost(session: Session) {
     val navController = rememberNavController()
+    val backStack by navController.currentBackStackEntryAsState()
+    val currentRoute = backStack?.destination?.route
 
-    NavHost(navController = navController, startDestination = Routes.SPLASH) {
+    androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxSize()) {
+        // Persistent brand strip -- matches the approved mockup, shown above every screen.
+        AppBrandBar(onProfile = { if (currentRoute != Routes.PROFILE) navController.navigate(Routes.PROFILE) })
+        NavHost(navController = navController, startDestination = Routes.SPLASH, modifier = Modifier.weight(1f)) {
         composable(Routes.SPLASH) {
             SplashScreen(session) { loggedIn ->
                 val dest = if (loggedIn) Routes.MAIN else Routes.ONBOARDING
@@ -173,6 +195,43 @@ fun GoByCabNavHost(session: Session) {
             val bookingId = entry.arguments?.getInt("bookingId") ?: 0
             ChatScreen(session, bookingId, onBack = { navController.popBackStack() })
         }
+        composable(Routes.PROFILE) {
+            ProfileScreen(
+                session,
+                onLogout = { navController.navigate(Routes.SPLASH) { popUpTo(0) } },
+                onAddVehicle = { navController.navigate(Routes.ADD_VEHICLE) },
+                onReportVehicle = { navController.navigate(Routes.REPORT_VEHICLE) },
+            )
+        }
+        }
+    }
+}
+
+/** Persistent black brand strip shown above every screen, matching the approved UI mockup. */
+@Composable
+private fun AppBrandBar(onProfile: () -> Unit) {
+    androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth().background(GbcBlack)) {
+        androidx.compose.foundation.layout.Column(
+            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painter = painterResource(com.gobycab.app.R.drawable.logo_gobycab),
+                    contentDescription = "GoByCab",
+                    modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)),
+                )
+                androidx.compose.foundation.layout.Spacer(Modifier.width(9.dp))
+                Text(buildAnnotatedString {
+                    withStyle(SpanStyle(color = Color.White)) { append("GoBy") }
+                    withStyle(SpanStyle(color = GbcYellow)) { append("Cab") }
+                }, fontSize = 22.sp, fontWeight = FontWeight.Black)
+            }
+            Text("TRAVEL TOGETHER • SAVE MORE", color = Color(0xFFDDDDDD), fontSize = 9.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 3.dp))
+        }
+        IconButton(onClick = onProfile, modifier = Modifier.align(Alignment.CenterEnd).statusBarsPadding()) {
+            Icon(Icons.Filled.Person, contentDescription = "Profile", tint = Color.White)
+        }
     }
 }
 
@@ -231,96 +290,56 @@ private fun MainShell(session: Session, rootNav: NavHostController) {
     }
 
     Scaffold(
-        containerColor = GbcBlack,
+        containerColor = GbcBg,
         bottomBar = {
-            NavigationBar(containerColor = com.gobycab.app.ui.theme.GbcSurface) {
+            // Matches the approved UI mockup's footer exactly: Home | My Bookings | Chats | Operator Dashboard.
+            NavigationBar(containerColor = GbcBlack) {
                 val items = listOf(
-                    "Search" to Icons.Filled.Search,
-                    "Publish" to Icons.Filled.AddCircle,
-                    "Your Rides" to Icons.Filled.DirectionsCar,
-                    "Inbox" to Icons.Filled.ChatBubble,
-                    "Profile" to Icons.Filled.Person,
+                    "Home" to Icons.Filled.Search,
+                    "My Bookings" to Icons.Filled.DirectionsCar,
+                    "Chats" to Icons.Filled.ChatBubble,
+                    "Operator Dashboard" to Icons.Filled.List,
                 )
                 items.forEachIndexed { index, (label, icon) ->
                     NavigationBarItem(
                         selected = tab == index,
                         onClick = {
-                            if (index == 1) {
-                                rootNav.navigate(Routes.ADD_TRIP)
-                            } else {
-                                tab = index
-                                if (index == 2) bookingsRefreshKey++
-                            }
+                            tab = index
+                            if (index == 1) bookingsRefreshKey++
                         },
                         icon = { Icon(icon, contentDescription = label) },
-                        label = { Text(label) },
+                        label = { Text(label, fontSize = 10.sp) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = GbcYellow, selectedTextColor = GbcYellow,
-                            unselectedIconColor = GbcMuted, unselectedTextColor = GbcMuted,
-                            indicatorColor = com.gobycab.app.ui.theme.GbcBlack2,
+                            unselectedIconColor = Color.White, unselectedTextColor = Color.White,
+                            indicatorColor = Color(0xFF2A2A2A),
                         ),
                     )
                 }
             }
         },
     ) { padding ->
-        androidx.compose.foundation.layout.Box(modifier = Modifier.padding(padding).background(GbcBlack)) {
+        androidx.compose.foundation.layout.Box(modifier = Modifier.padding(padding).background(GbcBg)) {
             when (tab) {
-                0 -> HomeSearchScreen(session, name) { from, to, date, ac, seats ->
-                    val enc = { s: String -> java.net.URLEncoder.encode(s, "UTF-8") }
-                    rootNav.navigate("search_results?from=${enc(from)}&to=${enc(to)}&date=${enc(date)}&ac=$ac&seats=$seats")
-                }
-                2 -> YourRidesScreen(
+                0 -> HomeSearchScreen(
                     session,
-                    bookingsRefreshKey,
-                    onOpenChat = { bookingId -> rootNav.navigate("chat/$bookingId") },
+                    name,
+                    onMyBookings = { tab = 1; bookingsRefreshKey++ },
+                    onReportVehicle = { rootNav.navigate(Routes.REPORT_VEHICLE) },
+                    onSearch = { from, to, date, ac, seats ->
+                        val enc = { s: String -> java.net.URLEncoder.encode(s, "UTF-8") }
+                        rootNav.navigate("search_results?from=${enc(from)}&to=${enc(to)}&date=${enc(date)}&ac=$ac&seats=$seats")
+                    },
+                )
+                1 -> MyBookingsScreen(session, bookingsRefreshKey, onOpenChat = { bookingId -> rootNav.navigate("chat/$bookingId") })
+                2 -> InboxScreen(session, onOpenChat = { bookingId -> rootNav.navigate("chat/$bookingId") })
+                3 -> OperatorDashboardScreen(
+                    session,
                     onAddTrip = { rootNav.navigate(Routes.ADD_TRIP) },
                     onEditTrip = { rideId -> rootNav.navigate("edit_trip/$rideId") },
-                )
-                3 -> InboxScreen(session, onOpenChat = { bookingId -> rootNav.navigate("chat/$bookingId") })
-                4 -> ProfileScreen(
-                    session,
-                    onLogout = { rootNav.navigate(Routes.SPLASH) { popUpTo(0) } },
-                    onAddVehicle = { rootNav.navigate(Routes.ADD_VEHICLE) },
-                    onReportVehicle = { rootNav.navigate(Routes.REPORT_VEHICLE) },
                 )
             }
         }
     }
 }
 
-/**
- * "Your Rides" tab -- a single home for both sides of the marketplace, like the reference
- * app's unified rides tab: a segmented toggle switches between rides the user has booked
- * (as a passenger) and trips they have posted/are driving (as an operator).
- */
-@Composable
-private fun YourRidesScreen(
-    session: Session,
-    refreshKey: Int,
-    onOpenChat: (Int) -> Unit,
-    onAddTrip: () -> Unit,
-    onEditTrip: (Int) -> Unit,
-) {
-    var mode by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
-        androidx.compose.material3.Text(
-            "Your Rides",
-            color = androidx.compose.ui.graphics.Color.White,
-            fontSize = 20.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp),
-        )
-        androidx.compose.material3.TabRow(selectedTabIndex = mode, containerColor = GbcBlack, contentColor = GbcYellow) {
-            androidx.compose.material3.Tab(selected = mode == 0, onClick = { mode = 0 }, text = { Text("Booked") })
-            androidx.compose.material3.Tab(selected = mode == 1, onClick = { mode = 1 }, text = { Text("Posted") })
-        }
-        androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
-            if (mode == 0) {
-                MyBookingsScreen(session, refreshKey, onOpenChat = onOpenChat)
-            } else {
-                OperatorDashboardScreen(session, onAddTrip = onAddTrip, onEditTrip = onEditTrip)
-            }
-        }
-    }
-}

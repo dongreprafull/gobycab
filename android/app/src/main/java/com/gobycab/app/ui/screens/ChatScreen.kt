@@ -53,10 +53,12 @@ import com.gobycab.app.data.Session
 import com.gobycab.app.data.safeApiCall
 import com.gobycab.app.ui.components.EmptyState
 import com.gobycab.app.ui.components.PrimaryButton
+import com.gobycab.app.ui.theme.GbcBg
 import com.gobycab.app.ui.theme.GbcBlack
 import com.gobycab.app.ui.theme.GbcGreen
 import com.gobycab.app.ui.theme.GbcMuted
 import com.gobycab.app.ui.theme.GbcSurface
+import com.gobycab.app.ui.theme.GbcTextDark
 import com.gobycab.app.ui.theme.GbcYellow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -99,7 +101,7 @@ fun ChatScreen(session: Session, bookingId: Int, onBack: () -> Unit) {
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack).imePadding().navigationBarsPadding()) {
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg).imePadding().navigationBarsPadding()) {
         TopBarRow("Chat", onBack)
 
         when (phoneStatus) {
@@ -164,7 +166,7 @@ private fun PhoneCard(number: String, onCall: () -> Unit) {
         Row(Modifier.padding(14.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
                 Text("Number shared", color = GbcMuted, fontSize = 11.sp)
-                Text(number, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(number, color = GbcTextDark, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
             IconButton(onClick = onCall) {
                 Box(modifier = Modifier.background(GbcGreen, RoundedCornerShape(50)).padding(10.dp)) {
@@ -179,7 +181,7 @@ private fun PhoneCard(number: String, onCall: () -> Unit) {
 private fun PhoneRequestCard(onApprove: () -> Unit, onDecline: () -> Unit) {
     Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = GbcSurface), modifier = Modifier.fillMaxWidth().padding(12.dp)) {
         Column(Modifier.padding(14.dp)) {
-            Text("The other user has requested your phone number.", color = Color.White, fontSize = 13.sp)
+            Text("The other user has requested your phone number.", color = GbcTextDark, fontSize = 13.sp)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(modifier = Modifier.weight(1f)) { PrimaryButton("Approve", onClick = onApprove) }
@@ -197,7 +199,7 @@ private fun PhoneRequestCard(onApprove: () -> Unit, onDecline: () -> Unit) {
 private fun MessageBubble(m: ChatMessage) {
     val alignment = if (m.from_me) Alignment.CenterEnd else Alignment.CenterStart
     val bg = if (m.from_me) GbcYellow else GbcSurface
-    val textColor = if (m.from_me) Color.Black else Color.White
+    val textColor = if (m.from_me) Color.Black else GbcTextDark
 
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = alignment) {
         when (m.kind) {
@@ -238,8 +240,8 @@ fun InboxScreen(session: com.gobycab.app.data.Session, onOpenChat: (Int) -> Unit
         result.onSuccess { threads = it.threads }.onFailure { error = it.message }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
-        Text("Inbox", color = Color.White, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.padding(20.dp))
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
+        Text("Inbox", color = GbcTextDark, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.padding(20.dp))
         when {
             loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = GbcYellow) }
             error != null -> com.gobycab.app.ui.components.EmptyState(error ?: "Something went wrong.")
@@ -254,7 +256,7 @@ fun InboxScreen(session: com.gobycab.app.data.Session, onOpenChat: (Int) -> Unit
                     ) {
                         Column(Modifier.padding(14.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(t.other_name, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 15.sp)
+                                Text(t.other_name, color = GbcTextDark, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 15.sp)
                                 Text("${t.from_city} → ${t.to_city}", color = GbcMuted, fontSize = 11.sp)
                             }
                             if (t.last_message != null) {

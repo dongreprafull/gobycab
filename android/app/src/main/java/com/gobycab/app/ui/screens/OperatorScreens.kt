@@ -52,10 +52,12 @@ import com.gobycab.app.data.textPart
 import com.gobycab.app.ui.components.EmptyState
 import com.gobycab.app.ui.components.PrimaryButton
 import com.gobycab.app.ui.components.StatusPill
+import com.gobycab.app.ui.theme.GbcBg
 import com.gobycab.app.ui.theme.GbcBlack
 import com.gobycab.app.ui.theme.GbcMuted
 import com.gobycab.app.ui.theme.GbcRed
 import com.gobycab.app.ui.theme.GbcSurface
+import com.gobycab.app.ui.theme.GbcTextDark
 import com.gobycab.app.ui.theme.GbcYellow
 import kotlinx.coroutines.launch
 
@@ -84,7 +86,7 @@ fun AddVehicleScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
     val dlLauncher = pickFileLauncher("dl_doc")
     val photoLauncher = pickFileLauncher("vehicle_photo")
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
         TopBarRow("Register Vehicle", onBack)
         Column(Modifier.padding(20.dp)) {
             Text("Register your tourist-permit vehicle. You can post rides once it's approved by the admin.", color = GbcMuted, fontSize = 13.sp)
@@ -141,7 +143,7 @@ private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
-        Text(label, color = if (selected) GbcBlack else Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        Text(label, color = if (selected) GbcBlack else GbcTextDark, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
     }
 }
 
@@ -156,7 +158,7 @@ private fun DocPickRow(label: String, done: Boolean, onClick: () -> Unit) {
             .padding(14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, color = Color.White, fontSize = 13.sp)
+        Text(label, color = GbcTextDark, fontSize = 13.sp)
         Text(if (done) "Uploaded ✓" else "Upload", color = if (done) com.gobycab.app.ui.theme.GbcGreen else GbcYellow, fontWeight = FontWeight.Bold, fontSize = 12.sp)
     }
 }
@@ -185,9 +187,9 @@ fun OperatorDashboardScreen(session: Session, onAddTrip: () -> Unit, onEditTrip:
         safeApiCall { api.myDues() }.onSuccess { outstanding = it.total_due }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-            Text("Hello, ${name ?: "Operator"} 👋", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("Hello, ${name ?: "Operator"} 👋", color = GbcTextDark, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatTile("Upcoming Trips", "$upcoming", Modifier.weight(1f))
@@ -202,7 +204,7 @@ fun OperatorDashboardScreen(session: Session, onAddTrip: () -> Unit, onEditTrip:
             PrimaryButton("+ Add New Trip", onClick = onAddTrip)
             Spacer(Modifier.height(24.dp))
 
-            Text("Your Posted Rides", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("Your Posted Rides", color = GbcTextDark, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             if (myRides.isEmpty()) {
                 Text("You haven't posted any rides yet.", color = GbcMuted, fontSize = 13.sp)
@@ -236,7 +238,7 @@ private fun PostedRideCard(ride: com.gobycab.app.data.MyRide, onEdit: () -> Unit
     Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = GbcSurface), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${ride.from_city} → ${ride.to_city}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text("${ride.from_city} → ${ride.to_city}", color = GbcTextDark, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 StatusPill(ride.status)
             }
             Spacer(Modifier.height(4.dp))
@@ -307,7 +309,7 @@ fun AddTripScreen(session: Session, onBack: () -> Unit, onPosted: () -> Unit, on
         toPoint = com.gobycab.app.ui.components.geocodeCity(toCity)
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
         TopBarRow("Add New Trip", onBack)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
             if (blocked != null) {
@@ -417,7 +419,7 @@ fun EditTripScreen(session: Session, rideId: Int, onBack: () -> Unit, onSaved: (
         }.onFailure { error = it.message; loaded = true }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
         TopBarRow("Edit Trip", onBack)
         if (!loaded) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = GbcYellow) }
@@ -479,7 +481,7 @@ fun DuesScreen(session: Session, onBack: () -> Unit) {
     }
     LaunchedEffect(Unit) { reload() }
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
         TopBarRow("Platform Balance", onBack)
         if (loading) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = GbcYellow) }; return@Column }
         Column(Modifier.padding(20.dp)) {
@@ -505,7 +507,7 @@ fun DuesScreen(session: Session, onBack: () -> Unit) {
                     Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = GbcSurface), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                         Column(Modifier.padding(14.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("${d.from_city} → ${d.to_city}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("${d.from_city} → ${d.to_city}", color = GbcTextDark, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                 StatusPill(d.status)
                             }
                             Text("${d.ride_date} · ${d.seats} seat(s) × ₹${"%.0f".format(d.rate)} = ₹${"%.2f".format(d.amount)}", color = GbcMuted, fontSize = 12.sp)

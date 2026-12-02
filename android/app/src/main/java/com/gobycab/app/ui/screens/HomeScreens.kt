@@ -61,14 +61,22 @@ import com.gobycab.app.ui.components.EmptyState
 import com.gobycab.app.ui.components.PrimaryButton
 import com.gobycab.app.ui.components.SeatChip
 import com.gobycab.app.ui.components.SuccessTick
+import com.gobycab.app.ui.theme.GbcBg
 import com.gobycab.app.ui.theme.GbcBlack
 import com.gobycab.app.ui.theme.GbcMuted
 import com.gobycab.app.ui.theme.GbcSurface
+import com.gobycab.app.ui.theme.GbcTextDark
 import com.gobycab.app.ui.theme.GbcYellow
 import kotlinx.coroutines.launch
 
 @Composable
-fun HomeSearchScreen(session: Session, userName: String?, onSearch: (from: String, to: String, date: String, acOnly: Boolean, seats: Int) -> Unit) {
+fun HomeSearchScreen(
+    session: Session,
+    userName: String?,
+    onMyBookings: () -> Unit = {},
+    onReportVehicle: () -> Unit = {},
+    onSearch: (from: String, to: String, date: String, acOnly: Boolean, seats: Int) -> Unit,
+) {
     var from by remember { mutableStateOf("") }
     var to by remember { mutableStateOf("") }
     var date by remember { mutableStateOf("") }
@@ -95,9 +103,9 @@ fun HomeSearchScreen(session: Session, userName: String?, onSearch: (from: Strin
         toPoint = com.gobycab.app.ui.components.geocodeCity(to)
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack).verticalScroll(rememberScrollState())) {
-        Column(modifier = Modifier.fillMaxWidth().background(GbcBlack).statusBarsPadding().padding(20.dp)) {
-            Text("Hello${if (!userName.isNullOrBlank()) ", $userName" else ""} 👋", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg).verticalScroll(rememberScrollState())) {
+        Column(modifier = Modifier.fillMaxWidth().background(GbcBg).statusBarsPadding().padding(20.dp)) {
+            Text("Hello${if (!userName.isNullOrBlank()) ", $userName" else ""} 👋", color = GbcTextDark, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text("Travel together. Spend smarter.", color = GbcMuted, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp, bottom = 18.dp))
 
             // Elevated search card -- the focal point of the screen, styled after the
@@ -154,7 +162,7 @@ fun HomeSearchScreen(session: Session, userName: String?, onSearch: (from: Strin
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             SeatStepperButton(icon = Icons.Filled.Remove, enabled = seats > 1) { seats-- }
-                            Text("$seats", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp))
+                            Text("$seats", color = GbcTextDark, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp))
                             SeatStepperButton(icon = Icons.Filled.Add, enabled = seats < 6) { seats++ }
                         }
                     }
@@ -165,7 +173,7 @@ fun HomeSearchScreen(session: Session, userName: String?, onSearch: (from: Strin
                             checked = acOnly, onCheckedChange = { acOnly = it },
                             colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = GbcYellow, checkmarkColor = GbcBlack),
                         )
-                        Text("AC only", color = Color.White)
+                        Text("AC only", color = GbcTextDark)
                     }
 
                     if (fromPoint != null || toPoint != null) {
@@ -176,6 +184,12 @@ fun HomeSearchScreen(session: Session, userName: String?, onSearch: (from: Strin
 
                     PrimaryButton("Search Cabs", modifier = Modifier.padding(top = 6.dp, bottom = 14.dp), onClick = { runSearch(from, to) })
                 }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickLinkCard("My Bookings", "Track your seats", Modifier.weight(1f), onMyBookings)
+                QuickLinkCard("Report Vehicle", "Help keep travel safe", Modifier.weight(1f), onReportVehicle)
             }
 
             if (history.isNotEmpty()) {
@@ -194,13 +208,30 @@ fun HomeSearchScreen(session: Session, userName: String?, onSearch: (from: Strin
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 if (hf.isNotBlank() && ht.isNotBlank()) "$hf → $ht" else hf.ifBlank { ht },
-                                color = Color.White, fontSize = 14.sp,
+                                color = GbcTextDark, fontSize = 14.sp,
                             )
                         }
                     }
                 }
             }
             Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun QuickLinkCard(title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEEEEEE)),
+        colors = CardDefaults.cardColors(containerColor = GbcSurface),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, color = GbcTextDark, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Spacer(Modifier.height(4.dp))
+            Text(subtitle, color = GbcMuted, fontSize = 12.sp)
         }
     }
 }
@@ -213,7 +244,7 @@ private fun PlaceRow(label: String, value: String, placeholder: String, onChange
             value = value,
             onValueChange = onChange,
             singleLine = true,
-            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 17.sp),
+            textStyle = androidx.compose.ui.text.TextStyle(color = GbcTextDark, fontSize = 17.sp),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(GbcYellow),
             decorationBox = { inner ->
                 if (value.isEmpty()) Text(placeholder, color = GbcMuted, fontSize = 17.sp)
@@ -256,7 +287,7 @@ fun SearchResultsScreen(
         result.onSuccess { rides = it.rides }.onFailure { error = it.message }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
         TopBarRow(title = "$from → $to".ifBlank { "Search Results" } + " · $seats seat${if (seats > 1) "s" else ""}", onBack = onBack)
         when {
             loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = GbcYellow) }
@@ -279,7 +310,7 @@ private fun RideCard(ride: Ride, onClick: () -> Unit) {
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${ride.from_city} → ${ride.to_city}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("${ride.from_city} → ${ride.to_city}", color = GbcTextDark, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 AcBadge(ride.ac_type)
             }
             Spacer(Modifier.height(6.dp))
@@ -323,13 +354,13 @@ fun TripDetailsScreen(session: Session, rideId: Int, onBack: () -> Unit, onBookS
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
         TopBarRow("Trip Details", onBack)
         if (loading) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = GbcYellow) }; return@Column }
         if (error != null || ride == null) { EmptyState(error ?: "Ride not found."); return@Column }
         val r = ride!!
         Column(Modifier.padding(20.dp)) {
-            Text("${r.from_city} → ${r.to_city}", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("${r.from_city} → ${r.to_city}", color = GbcTextDark, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             Text("${r.ride_date} at ${r.departure_time}", color = GbcMuted)
             Spacer(Modifier.height(12.dp))
@@ -367,13 +398,13 @@ fun BookSeatsScreen(session: Session, rideId: Int, onBack: () -> Unit, onBooked:
         result.onSuccess { ride = it.ride; seats = it.seats }.onFailure { error = it.message }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack)) {
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
         TopBarRow("Book Seats", onBack)
         if (loading) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = GbcYellow) }; return@Column }
         if (error != null || ride == null) { EmptyState(error ?: "Ride not found."); return@Column }
         val r = ride!!
         Column(Modifier.padding(20.dp)) {
-            Text("${r.from_city} → ${r.to_city}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("${r.from_city} → ${r.to_city}", color = GbcTextDark, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(16.dp))
             Text("Select seats (bus-style)", color = GbcMuted, fontSize = 13.sp)
             Spacer(Modifier.height(10.dp))
@@ -406,14 +437,14 @@ fun BookSeatsScreen(session: Session, rideId: Int, onBack: () -> Unit, onBooked:
 
 @Composable
 fun BookingConfirmedScreen(bookingId: Int, fare: Double, onDone: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().background(GbcBlack).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         SuccessTick()
         Spacer(Modifier.height(16.dp))
-        Text("Booking Requested!", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("Booking Requested!", color = GbcTextDark, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text("Waiting for the driver to accept your request.", color = GbcMuted, modifier = Modifier.padding(top = 6.dp, bottom = 20.dp))
         Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = GbcSurface), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Booking ID", color = GbcMuted); Text("GBC$bookingId", color = Color.White, fontWeight = FontWeight.Bold) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Booking ID", color = GbcMuted); Text("GBC$bookingId", color = GbcTextDark, fontWeight = FontWeight.Bold) }
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Total Fare", color = GbcMuted); Text("₹${"%.2f".format(fare)}", color = GbcYellow, fontWeight = FontWeight.Bold) }
             }
@@ -433,10 +464,10 @@ fun TopBarRow(title: String, onBack: (() -> Unit)?) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color.White) }
+            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = GbcTextDark) }
         } else {
             Spacer(Modifier.width(48.dp))
         }
-        Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = GbcTextDark, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }

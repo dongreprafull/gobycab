@@ -15,7 +15,8 @@ class MainActivity : ComponentActivity() {
     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Status bar sits on top of the app's black brand strip, so keep its icons light.
+        enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         // osmdroid tile cache -> app-private cache dir, so it needs no storage permission.
         org.osmdroid.config.Configuration.getInstance().apply {
             osmdroidBasePath = applicationContext.cacheDir
