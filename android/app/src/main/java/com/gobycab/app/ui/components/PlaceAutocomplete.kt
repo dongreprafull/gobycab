@@ -58,7 +58,14 @@ private fun rememberPlaceSuggestions(query: String): List<PlaceSuggestion> {
             val lon = r.lon.toDoubleOrNull()
             val full = r.display_name
             if (lat == null || lon == null || full.isNullOrBlank()) null
-            else PlaceSuggestion(full.substringBefore(",").trim().ifBlank { full }, full, GeoPoint(lat, lon))
+            else {
+                // Always fill the field with the CITY name, not the specific road/landmark --
+                // ride search matches on city, so a precise pickup point inside, say, Pune must
+                // still save and search as "Pune", even though the pin itself sits exactly
+                // where the person picked.
+                val city = r.address?.bestLabel() ?: full.substringBefore(",").trim().ifBlank { full }
+                PlaceSuggestion(city, full, GeoPoint(lat, lon))
+            }
         }
     }
     return suggestions
