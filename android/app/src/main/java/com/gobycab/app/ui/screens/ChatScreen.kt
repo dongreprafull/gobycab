@@ -179,7 +179,7 @@ private fun PhoneCard(number: String, onCall: () -> Unit) {
 private fun PhoneRequestCard(onApprove: () -> Unit, onDecline: () -> Unit) {
     Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = GbcSurface), modifier = Modifier.fillMaxWidth().padding(12.dp)) {
         Column(Modifier.padding(14.dp)) {
-            Text("Doosre user ne phone number maanga hai.", color = Color.White, fontSize = 13.sp)
+            Text("The other user has requested your phone number.", color = Color.White, fontSize = 13.sp)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(modifier = Modifier.weight(1f)) { PrimaryButton("Approve", onClick = onApprove) }
@@ -209,9 +209,9 @@ private fun MessageBubble(m: ChatMessage) {
             ) {
                 Text(m.message ?: "", color = textColor, fontSize = 14.sp)
             }
-            "phone_request" -> SystemNote("${if (m.from_me) "Aapne" else m.sender_name} phone number maanga")
-            "phone_approved" -> SystemNote("${if (m.from_me) "Aapne" else m.sender_name} phone number approve kiya")
-            "phone_declined" -> SystemNote("${if (m.from_me) "Aapne" else m.sender_name} phone number request decline kiya")
+            "phone_request" -> SystemNote("${if (m.from_me) "You" else m.sender_name} requested the phone number")
+            "phone_approved" -> SystemNote("${if (m.from_me) "You" else m.sender_name} approved the phone number request")
+            "phone_declined" -> SystemNote("${if (m.from_me) "You" else m.sender_name} declined the phone number request")
         }
     }
 }

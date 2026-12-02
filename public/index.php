@@ -5,6 +5,7 @@ $fromCity = trim($_GET['from_city'] ?? '');
 $toCity = trim($_GET['to_city'] ?? '');
 $rideDate = $_GET['ride_date'] ?? '';
 $acOnly = isset($_GET['ac_only']);
+$seats = max(1, (int) ($_GET['seats'] ?? 1));
 $isSearch = $fromCity !== '' || $toCity !== '' || $rideDate !== '';
 
 $rides = [];
@@ -20,6 +21,8 @@ if ($isSearch) {
     if ($toCity !== '') { $sql .= ' AND r.to_city LIKE ?'; $params[] = '%' . resolveCityToken($toCity) . '%'; }
     if ($rideDate !== '') { $sql .= ' AND r.ride_date = ?'; $params[] = $rideDate; }
     if ($acOnly) { $sql .= " AND v.ac_type = 'AC'"; }
+    $sql .= ' HAVING seats_left >= ?';
+    $params[] = $seats;
     $sql .= ' ORDER BY r.ride_date, r.departure_time';
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
@@ -61,6 +64,11 @@ if (!$popularRoutes) {
         <input type="text" name="from_city" placeholder="From" value="<?= h($fromCity) ?>">
         <input type="text" name="to_city" placeholder="To" value="<?= h($toCity) ?>">
         <input type="date" name="ride_date" value="<?= h($rideDate) ?>">
+        <select name="seats" style="width:auto;">
+            <?php for ($i = 1; $i <= 6; $i++): ?>
+                <option value="<?= $i ?>" <?= $seats === $i ? 'selected' : '' ?>><?= $i ?> seat<?= $i > 1 ? 's' : '' ?></option>
+            <?php endfor; ?>
+        </select>
         <label style="color:#fff;margin:0;"><input type="checkbox" name="ac_only" <?= $acOnly ? 'checked' : '' ?> style="width:auto;"> AC only</label>
         <button type="submit">Search Cabs</button>
     </form>
@@ -70,7 +78,7 @@ if (!$popularRoutes) {
 
 <div class="ride-list">
 <?php if (!$rides): ?>
-    <p class="muted">Koi ride nahi mili. Baad mein try karo ya khud post karo.</p>
+    <p class="muted">No rides found for <?= $seats ?> seat<?= $seats > 1 ? 's' : '' ?>. Try again later or post your own ride.</p>
 <?php endif; ?>
 <?php foreach ($rides as $ride): ?>
     <a class="ride-card" href="/public/ride_details.php?id=<?= $ride['id'] ?>">

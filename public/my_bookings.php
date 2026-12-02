@@ -95,12 +95,12 @@ $myBookings = $stmt->fetchAll();
 <?php include __DIR__ . '/_nav.php'; ?>
 
 <?php if ($notice): ?><div class="card notice"><?= h($notice) ?></div><?php endif; ?>
-<?php if (isset($_GET['posted'])): ?><div class="card notice">Ride post ho gayi!</div><?php endif; ?>
-<?php if (isset($_GET['booked'])): ?><div class="card notice">Booking request bhej di gayi, driver ke accept karne ka wait karo.</div><?php endif; ?>
+<?php if (isset($_GET['posted'])): ?><div class="card notice">Your ride has been posted!</div><?php endif; ?>
+<?php if (isset($_GET['booked'])): ?><div class="card notice">Booking request sent. Please wait for the driver to accept.</div><?php endif; ?>
 
 <div class="card">
-    <h2>Maine Post Ki Hui Rides (Driver)</h2>
-    <?php if (!$myRides): ?><p class="muted">Abhi koi ride post nahi ki.</p><?php endif; ?>
+    <h2>Rides You've Posted (Driver)</h2>
+    <?php if (!$myRides): ?><p class="muted">You haven't posted any rides yet.</p><?php endif; ?>
     <?php foreach ($myRides as $ride): ?>
         <div class="ride-card-static">
             <strong><?= h($ride['from_city']) ?> &rarr; <?= h($ride['to_city']) ?></strong>
@@ -109,6 +109,9 @@ $myBookings = $stmt->fetchAll();
                 <div class="booking-row">
                     <?= h($b['passenger_name']) ?> &mdash; <?= $b['seats_booked'] ?> seat(s), &#8377;<?= number_format($b['total_fare'], 2) ?>
                     &mdash; status: <strong><?= h($b['status']) ?></strong>
+                    <?php if (in_array($b['status'], ['pending', 'accepted', 'completed'], true)): ?>
+                        <a href="/public/chat.php?booking_id=<?= $b['id'] ?>" class="btn-chat">Chat</a>
+                    <?php endif; ?>
                     <?php if ($b['status'] === 'pending'): ?>
                         <form method="post" class="inline-form">
                             <input type="hidden" name="booking_id" value="<?= $b['id'] ?>">
@@ -140,13 +143,16 @@ $myBookings = $stmt->fetchAll();
 </div>
 
 <div class="card">
-    <h2>Meri Bookings (Passenger)</h2>
-    <?php if (!$myBookings): ?><p class="muted">Abhi koi seat book nahi ki.</p><?php endif; ?>
+    <h2>My Bookings (Passenger)</h2>
+    <?php if (!$myBookings): ?><p class="muted">You haven't booked any seats yet.</p><?php endif; ?>
     <?php foreach ($myBookings as $b): ?>
         <div class="booking-row">
             <?= h($b['from_city']) ?> &rarr; <?= h($b['to_city']) ?> on <?= h($b['ride_date']) ?>
             &mdash; <?= $b['seats_booked'] ?> seat(s), &#8377;<?= number_format($b['total_fare'], 2) ?>
             &mdash; driver: <?= h($b['driver_name']) ?> &mdash; status: <strong><?= h($b['status']) ?></strong>
+            <?php if (in_array($b['status'], ['pending', 'accepted', 'completed'], true)): ?>
+                <a href="/public/chat.php?booking_id=<?= $b['id'] ?>" class="btn-chat">Chat</a>
+            <?php endif; ?>
 
             <?php if (in_array($b['status'], ['pending', 'accepted'], true)): ?>
                 <form method="post" class="inline-form">
