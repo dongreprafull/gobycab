@@ -121,7 +121,6 @@ interface NominatimApi {
         @Query("q") query: String,
         @Query("format") format: String = "json",
         @Query("limit") limit: Int = 1,
-        @Query("addressdetails") addressdetails: Int = 1,
     ): List<NominatimResult>
 
     @GET("reverse")
@@ -133,12 +132,7 @@ interface NominatimApi {
     ): NominatimReverseResult
 }
 
-data class NominatimResult(
-    val lat: String,
-    val lon: String,
-    val display_name: String? = null,
-    val address: NominatimAddress? = null,
-)
+data class NominatimResult(val lat: String, val lon: String, val display_name: String? = null)
 
 data class NominatimReverseResult(val display_name: String? = null, val address: NominatimAddress? = null)
 

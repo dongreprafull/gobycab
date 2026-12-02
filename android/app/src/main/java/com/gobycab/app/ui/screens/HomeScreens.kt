@@ -121,21 +121,11 @@ fun HomeSearchScreen(
                 Column(Modifier.padding(top = 18.dp, start = 18.dp, end = 18.dp, bottom = 4.dp)) {
                     Box {
                         Column {
-                            com.gobycab.app.ui.components.PlaceAutocompleteRow(
-                                label = "FROM", value = from, placeholder = "City or place",
-                                onChange = { from = it },
-                                onPlaceSelected = { city, point -> from = city; fromPoint = point },
-                                modifier = Modifier.padding(end = 44.dp),
-                            )
+                            PlaceRow(label = "FROM", value = from, placeholder = "City or place", onChange = { from = it })
                             Spacer(Modifier.height(2.dp))
                             androidx.compose.material3.HorizontalDivider(color = GbcMuted.copy(alpha = 0.18f))
                             Spacer(Modifier.height(2.dp))
-                            com.gobycab.app.ui.components.PlaceAutocompleteRow(
-                                label = "TO", value = to, placeholder = "City or place",
-                                onChange = { to = it },
-                                onPlaceSelected = { city, point -> to = city; toPoint = point },
-                                modifier = Modifier.padding(end = 44.dp),
-                            )
+                            PlaceRow(label = "TO", value = to, placeholder = "City or place", onChange = { to = it })
                         }
                         IconButton(
                             onClick = { val t = from; from = to; to = t },
@@ -190,11 +180,7 @@ fun HomeSearchScreen(
 
                     if (fromPoint != null || toPoint != null) {
                         Spacer(Modifier.height(6.dp))
-                        com.gobycab.app.ui.components.RouteMap(
-                            fromPoint, toPoint, from, to,
-                            onFromMoved = { city, point -> from = city; fromPoint = point },
-                            onToMoved = { city, point -> to = city; toPoint = point },
-                        )
+                        com.gobycab.app.ui.components.RouteMap(fromPoint, toPoint, from, to)
                         Spacer(Modifier.height(10.dp))
                     }
 
@@ -252,6 +238,24 @@ private fun QuickLinkCard(title: String, subtitle: String, modifier: Modifier = 
     }
 }
 
+@Composable
+private fun PlaceRow(label: String, value: String, placeholder: String, onChange: (String) -> Unit) {
+    Column(Modifier.padding(vertical = 8.dp).padding(end = 44.dp)) {
+        Text(label, color = GbcMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        androidx.compose.foundation.text.BasicTextField(
+            value = value,
+            onValueChange = onChange,
+            singleLine = true,
+            textStyle = androidx.compose.ui.text.TextStyle(color = GbcTextDark, fontSize = 17.sp),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(GbcYellow),
+            decorationBox = { inner ->
+                if (value.isEmpty()) Text(placeholder, color = GbcMuted, fontSize = 17.sp)
+                inner()
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+        )
+    }
+}
 
 @Composable
 private fun SeatStepperButton(icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean, onClick: () -> Unit) {
