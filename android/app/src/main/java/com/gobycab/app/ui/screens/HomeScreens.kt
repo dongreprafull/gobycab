@@ -105,7 +105,7 @@ fun HomeSearchScreen(
     Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
         // Greeting stays fixed above the scroll area so it never gets clipped by
         // overscroll/fling while the list below it scrolls.
-        Column(modifier = Modifier.fillMaxWidth().background(GbcBg).padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().background(GbcBg).padding(start = 20.dp, end = 20.dp, top = 4.dp)) {
             Text("Hello${if (!userName.isNullOrBlank()) ", $userName" else ""} 👋", color = GbcTextDark, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text("Travel together. Spend smarter.", color = GbcMuted, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
         }

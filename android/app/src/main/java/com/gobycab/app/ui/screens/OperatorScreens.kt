@@ -186,7 +186,7 @@ fun OperatorDashboardScreen(session: Session, onAddTrip: () -> Unit, onEditTrip:
     Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
         // Greeting stays fixed above the scroll area so it never gets clipped by
         // overscroll/fling while the stats/rides list below it scrolls.
-        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp)) {
             Text("Hello, ${name ?: "Operator"} 👋", color = GbcTextDark, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp)) {

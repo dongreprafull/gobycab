@@ -213,7 +213,7 @@ fun GoByCabNavHost(session: Session) {
 private fun AppBrandBar(onProfile: () -> Unit) {
     androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth().background(GbcBlack)) {
         androidx.compose.foundation.layout.Column(
-            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, top = 10.dp, bottom = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
