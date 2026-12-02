@@ -201,7 +201,7 @@ fun LoginScreen(session: Session, onLoggedIn: (needsProfile: Boolean) -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (devOtp != null) {
-                    Text("DEV MODE — OTP: $devOtp", color = GbcYellow, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                    Text("DEV MODE — OTP: $devOtp", color = GbcTextDark, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
                 }
                 Spacer(Modifier.height(18.dp))
                 PrimaryButton("Verify & Continue", loading = loading, onClick = {

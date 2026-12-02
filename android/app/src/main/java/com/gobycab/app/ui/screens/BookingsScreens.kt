@@ -229,21 +229,22 @@ fun CancelReasonDialog(title: String = "Cancellation reason", onDismiss: () -> U
             OutlinedTextField(value = reason, onValueChange = { reason = it }, placeholder = { Text("A reason is required") }, colors = fieldColors())
         },
         confirmButton = {
-            androidx.compose.material3.TextButton(onClick = { if (reason.isNotBlank()) onConfirm(reason) }) { Text("Confirm Cancel", color = GbcYellow) }
+            androidx.compose.material3.TextButton(onClick = { if (reason.isNotBlank()) onConfirm(reason) }) { Text("Confirm Cancel", color = GbcTextDark) }
         },
         dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Close", color = GbcMuted) } },
     )
 }
 
 @Composable
-fun ProfileScreen(session: Session, onLogout: () -> Unit, onAddVehicle: () -> Unit, onReportVehicle: () -> Unit) {
+fun ProfileScreen(session: Session, onBack: () -> Unit, onLogout: () -> Unit, onAddVehicle: () -> Unit, onReportVehicle: () -> Unit) {
     val name by session.userNameFlow.collectAsState(initial = null)
     val mobile by session.userMobileFlow.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBg).padding(20.dp)) {
-        Text("Profile", color = GbcTextDark, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(16.dp))
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
+        TopBarRow("Profile", onBack)
+        Column(Modifier.padding(horizontal = 20.dp)) {
+        Spacer(Modifier.height(4.dp))
         Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = GbcSurface), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
                 Text(name ?: "", color = GbcTextDark, fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -255,6 +256,7 @@ fun ProfileScreen(session: Session, onLogout: () -> Unit, onAddVehicle: () -> Un
         ProfileRow("Report a Vehicle (misuse)", onReportVehicle)
         Spacer(Modifier.height(24.dp))
         PrimaryButton("Logout", onClick = { scope.launch { session.clear(); onLogout() } })
+        }
     }
 }
 

@@ -103,7 +103,7 @@ fun UseCurrentLocationButton(
         } else {
             Icon(Icons.Filled.MyLocation, contentDescription = null, tint = GbcYellow, modifier = Modifier.size(16.dp))
         }
-        Text(" Use current location", color = GbcYellow)
+        Text(" Use current location", color = GbcTextDark)
     }
 }
 

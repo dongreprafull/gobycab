@@ -244,12 +244,12 @@ private fun PostedRideCard(ride: com.gobycab.app.data.MyRide, onEdit: () -> Unit
             Spacer(Modifier.height(4.dp))
             Text("${ride.ride_date} · ${ride.departure_time}", color = GbcMuted, fontSize = 12.sp)
             if (ride.pending_count > 0) {
-                Text("${ride.pending_count} pending booking request(s)", color = GbcYellow, fontSize = 12.sp)
+                Text("${ride.pending_count} pending booking request(s)", color = GbcTextDark, fontSize = 12.sp)
             }
             if (ride.status == "live") {
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    androidx.compose.material3.OutlinedButton(onClick = onEdit) { Text("Edit") }
+                    androidx.compose.material3.OutlinedButton(onClick = onEdit, colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = GbcTextDark)) { Text("Edit") }
                     androidx.compose.material3.OutlinedButton(
                         onClick = onCancel,
                         colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = GbcRed),
@@ -264,7 +264,7 @@ private fun PostedRideCard(ride: com.gobycab.app.data.MyRide, onEdit: () -> Unit
 private fun StatTile(label: String, value: String, modifier: Modifier = Modifier, highlight: Boolean = false) {
     Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = GbcSurface), modifier = modifier) {
         Column(Modifier.padding(14.dp)) {
-            Text(value, color = if (highlight) GbcRed else GbcYellow, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(value, color = if (highlight) GbcRed else GbcTextDark, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(label, color = GbcMuted, fontSize = 12.sp)
         }
     }

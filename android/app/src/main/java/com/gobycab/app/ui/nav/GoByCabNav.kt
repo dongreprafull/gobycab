@@ -198,6 +198,7 @@ fun GoByCabNavHost(session: Session) {
         composable(Routes.PROFILE) {
             ProfileScreen(
                 session,
+                onBack = { navController.popBackStack() },
                 onLogout = { navController.navigate(Routes.SPLASH) { popUpTo(0) } },
                 onAddVehicle = { navController.navigate(Routes.ADD_VEHICLE) },
                 onReportVehicle = { navController.navigate(Routes.REPORT_VEHICLE) },

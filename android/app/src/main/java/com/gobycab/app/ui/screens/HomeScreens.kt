@@ -102,11 +102,14 @@ fun HomeSearchScreen(
         toPoint = com.gobycab.app.ui.components.geocodeCity(to)
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(GbcBg).verticalScroll(rememberScrollState())) {
-        Column(modifier = Modifier.fillMaxWidth().background(GbcBg).padding(20.dp)) {
+    Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
+        // Greeting stays fixed above the scroll area so it never gets clipped by
+        // overscroll/fling while the list below it scrolls.
+        Column(modifier = Modifier.fillMaxWidth().background(GbcBg).padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
             Text("Hello${if (!userName.isNullOrBlank()) ", $userName" else ""} 👋", color = GbcTextDark, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("Travel together. Spend smarter.", color = GbcMuted, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp, bottom = 18.dp))
-
+            Text("Travel together. Spend smarter.", color = GbcMuted, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
+        }
+        Column(modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 8.dp)) {
             // Elevated search card -- the focal point of the screen, styled after the
             // reference carpooling app's search card but kept in our yellow/black theme.
             Card(
@@ -370,7 +373,7 @@ fun TripDetailsScreen(session: Session, rideId: Int, onBack: () -> Unit, onBookS
             Text("Vehicle: ${r.vehicle_number}", color = GbcMuted)
             Text("Driver: ${r.driver_name}", color = GbcMuted)
             Spacer(Modifier.height(16.dp))
-            Text("₹${"%.2f".format(r.price_per_seat)} / seat", color = GbcYellow, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("₹${"%.2f".format(r.price_per_seat)} / seat", color = GbcTextDark, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text("$seatsLeft seats left", color = GbcMuted, fontSize = 13.sp)
             Spacer(Modifier.height(24.dp))
             PrimaryButton("Select Seats", enabled = seatsLeft > 0, onClick = onBookSeats)
@@ -417,7 +420,7 @@ fun BookSeatsScreen(session: Session, rideId: Int, onBack: () -> Unit, onBooked:
             Spacer(Modifier.height(10.dp))
             Text("Yellow = selected · Black = available · Grey = booked", color = GbcMuted, fontSize = 11.sp)
             Spacer(Modifier.height(16.dp))
-            Text("Total: ₹${"%.2f".format(r.price_per_seat * selected.size)}  (${selected.size} seat(s))", color = GbcYellow, fontWeight = FontWeight.Bold)
+            Text("Total: ₹${"%.2f".format(r.price_per_seat * selected.size)}  (${selected.size} seat(s))", color = GbcTextDark, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(16.dp))
             if (error != null) Text(error ?: "", color = MaterialTheme.colorScheme.error)
             PrimaryButton("Request Booking", enabled = selected.isNotEmpty(), loading = booking, onClick = {
@@ -445,7 +448,7 @@ fun BookingConfirmedScreen(bookingId: Int, fare: Double, onDone: () -> Unit) {
             Column(Modifier.padding(16.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Booking ID", color = GbcMuted); Text("GBC$bookingId", color = GbcTextDark, fontWeight = FontWeight.Bold) }
                 Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Total Fare", color = GbcMuted); Text("₹${"%.2f".format(fare)}", color = GbcYellow, fontWeight = FontWeight.Bold) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Total Fare", color = GbcMuted); Text("₹${"%.2f".format(fare)}", color = GbcTextDark, fontWeight = FontWeight.Bold) }
             }
         }
         Spacer(Modifier.height(24.dp))

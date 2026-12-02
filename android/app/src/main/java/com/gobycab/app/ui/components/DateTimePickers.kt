@@ -75,7 +75,7 @@ fun DateField(label: String, value: String, onChange: (String) -> Unit) {
                         onChange(fmt.format(java.util.Date(millis)))
                     }
                     open = false
-                }) { Text("OK", color = GbcYellow) }
+                }) { Text("OK", color = GbcTextDark) }
             },
             dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel", color = GbcMuted) } },
             colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = GbcSurface),
@@ -126,7 +126,7 @@ fun TimeField(label: String, value: String, onChange: (String) -> Unit) {
                 TextButton(onClick = {
                     onChange("%02d:%02d".format(state.hour, state.minute))
                     open = false
-                }) { Text("OK", color = GbcYellow) }
+                }) { Text("OK", color = GbcTextDark) }
             },
             dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel", color = GbcMuted) } },
         )
