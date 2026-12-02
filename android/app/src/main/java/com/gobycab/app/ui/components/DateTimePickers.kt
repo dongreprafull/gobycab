@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.gobycab.app.ui.theme.GbcMuted
 import com.gobycab.app.ui.theme.GbcSurface
+import com.gobycab.app.ui.theme.GbcTextDark
 import com.gobycab.app.ui.theme.GbcYellow
 import java.text.SimpleDateFormat
 import java.util.Calendar
