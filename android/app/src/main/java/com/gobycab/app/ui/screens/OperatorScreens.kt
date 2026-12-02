@@ -74,17 +74,13 @@ fun AddVehicleScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
     val docs = remember { mutableStateOf(mapOf<String, java.io.File?>("permit_doc" to null, "rc_doc" to null, "dl_doc" to null, "vehicle_photo" to null)) }
 
     @Composable
-    fun pickFileLauncher(key: String) = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            val file = java.io.File(context.cacheDir, "${key}_${System.currentTimeMillis()}.jpg")
-            context.contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } }
-            docs.value = docs.value.toMutableMap().apply { put(key, file) }
-        }
+    fun pickFileLauncher(key: String): () -> Unit = com.gobycab.app.ui.components.rememberImagePicker { file ->
+        docs.value = docs.value.toMutableMap().apply { put(key, file) }
     }
-    val permitLauncher = pickFileLauncher("permit_doc")
-    val rcLauncher = pickFileLauncher("rc_doc")
-    val dlLauncher = pickFileLauncher("dl_doc")
-    val photoLauncher = pickFileLauncher("vehicle_photo")
+    val pickPermit = pickFileLauncher("permit_doc")
+    val pickRc = pickFileLauncher("rc_doc")
+    val pickDl = pickFileLauncher("dl_doc")
+    val pickPhoto = pickFileLauncher("vehicle_photo")
 
     Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
         TopBarRow("Register Vehicle", onBack)
@@ -106,10 +102,10 @@ fun AddVehicleScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
                 ChoiceChip("Non-AC", acType == "NON_AC") { acType = "NON_AC" }
             }
             Spacer(Modifier.height(14.dp))
-            DocPickRow("Tourist Permit Certificate", docs.value["permit_doc"] != null) { permitLauncher.launch("image/*") }
-            DocPickRow("RC (Registration Certificate)", docs.value["rc_doc"] != null) { rcLauncher.launch("image/*") }
-            DocPickRow("Driving License", docs.value["dl_doc"] != null) { dlLauncher.launch("image/*") }
-            DocPickRow("Vehicle Photo", docs.value["vehicle_photo"] != null) { photoLauncher.launch("image/*") }
+            DocPickRow("Tourist Permit Certificate", docs.value["permit_doc"] != null) { pickPermit() }
+            DocPickRow("RC (Registration Certificate)", docs.value["rc_doc"] != null) { pickRc() }
+            DocPickRow("Driving License", docs.value["dl_doc"] != null) { pickDl() }
+            DocPickRow("Vehicle Photo", docs.value["vehicle_photo"] != null) { pickPhoto() }
             Spacer(Modifier.height(16.dp))
             if (error != null) Text(error ?: "", color = MaterialTheme.colorScheme.error)
             PrimaryButton("Submit for Verification", loading = loading, onClick = {
@@ -188,9 +184,12 @@ fun OperatorDashboardScreen(session: Session, onAddTrip: () -> Unit, onEditTrip:
     }
 
     Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
+        // Greeting stays fixed above the scroll area so it never gets clipped by
+        // overscroll/fling while the stats/rides list below it scrolls.
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
             Text("Hello, ${name ?: "Operator"} 👋", color = GbcTextDark, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(16.dp))
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatTile("Upcoming Trips", "$upcoming", Modifier.weight(1f))
                 StatTile("Completed", "$completed", Modifier.weight(1f))

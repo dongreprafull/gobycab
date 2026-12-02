@@ -285,13 +285,7 @@ fun ReportVehicleScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit
     var loading by remember { mutableStateOf(false) }
     var photoFile by remember { mutableStateOf<java.io.File?>(null) }
 
-    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            val file = java.io.File(context.cacheDir, "report_${System.currentTimeMillis()}.jpg")
-            context.contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } }
-            photoFile = file
-        }
-    }
+    val pickPhoto = com.gobycab.app.ui.components.rememberImagePicker { file -> photoFile = file }
 
     Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
         TopBarRow("Report Vehicle", onBack)
@@ -306,7 +300,7 @@ fun ReportVehicleScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(value = reporterContact, onValueChange = { reporterContact = it }, label = { Text("Your contact (optional)") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(14.dp))
-            PrimaryButton(if (photoFile == null) "Add Photo" else "Photo Added ✓", onClick = { launcher.launch("image/*") })
+            PrimaryButton(if (photoFile == null) "Add Photo" else "Photo Added ✓", onClick = { pickPhoto() })
             Spacer(Modifier.height(14.dp))
             if (error != null) Text(error ?: "", color = MaterialTheme.colorScheme.error)
             PrimaryButton("Submit Report", loading = loading, onClick = {
