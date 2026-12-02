@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -104,7 +103,7 @@ fun HomeSearchScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize().background(GbcBg).verticalScroll(rememberScrollState())) {
-        Column(modifier = Modifier.fillMaxWidth().background(GbcBg).statusBarsPadding().padding(20.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().background(GbcBg).padding(20.dp)) {
             Text("Hello${if (!userName.isNullOrBlank()) ", $userName" else ""} 👋", color = GbcTextDark, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text("Travel together. Spend smarter.", color = GbcMuted, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp, bottom = 18.dp))
 
@@ -459,7 +458,6 @@ fun TopBarRow(title: String, onBack: (() -> Unit)?) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .statusBarsPadding()
             .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
