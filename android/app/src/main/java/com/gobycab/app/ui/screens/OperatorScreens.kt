@@ -331,7 +331,11 @@ fun AddTripScreen(session: Session, onBack: () -> Unit, onPosted: () -> Unit, on
                     com.gobycab.app.ui.components.AcBadge(v.ac_type)
                 }
             }
-            OutlinedTextField(value = fromCity, onValueChange = { fromCity = it }, label = { Text("From") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+            com.gobycab.app.ui.components.OutlinedPlaceField(
+                label = "From", value = fromCity,
+                onChange = { fromCity = it },
+                onPlaceSelected = { city, point -> fromCity = city; fromPoint = point },
+            )
             com.gobycab.app.ui.components.UseCurrentLocationButton(
                 onResolved = { city, point -> fromCity = city; fromPoint = point; locationError = null },
                 onError = { locationError = it },
@@ -340,12 +344,20 @@ fun AddTripScreen(session: Session, onBack: () -> Unit, onPosted: () -> Unit, on
                 Text(locationError ?: "", color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(bottom = 4.dp))
             }
             Spacer(Modifier.height(4.dp))
-            OutlinedTextField(value = toCity, onValueChange = { toCity = it }, label = { Text("To") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+            com.gobycab.app.ui.components.OutlinedPlaceField(
+                label = "To", value = toCity,
+                onChange = { toCity = it },
+                onPlaceSelected = { city, point -> toCity = city; toPoint = point },
+            )
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = viaStops, onValueChange = { viaStops = it }, label = { Text("Via stops (optional)") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
             if (fromPoint != null || toPoint != null) {
                 Spacer(Modifier.height(10.dp))
-                com.gobycab.app.ui.components.RouteMap(fromPoint, toPoint, fromCity, toCity)
+                com.gobycab.app.ui.components.RouteMap(
+                    fromPoint, toPoint, fromCity, toCity,
+                    onFromMoved = { city, point -> fromCity = city; fromPoint = point },
+                    onToMoved = { city, point -> toCity = city; toPoint = point },
+                )
             }
             Spacer(Modifier.height(8.dp))
             com.gobycab.app.ui.components.DateField("Date", rideDate) { rideDate = it }
@@ -401,6 +413,17 @@ fun EditTripScreen(session: Session, rideId: Int, onBack: () -> Unit, onSaved: (
     var acType by remember { mutableStateOf("AC") }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
+    var fromPoint by remember { mutableStateOf<org.osmdroid.util.GeoPoint?>(null) }
+    var toPoint by remember { mutableStateOf<org.osmdroid.util.GeoPoint?>(null) }
+
+    LaunchedEffect(fromCity) {
+        kotlinx.coroutines.delay(600)
+        fromPoint = com.gobycab.app.ui.components.geocodeCity(fromCity)
+    }
+    LaunchedEffect(toCity) {
+        kotlinx.coroutines.delay(600)
+        toPoint = com.gobycab.app.ui.components.geocodeCity(toCity)
+    }
 
     LaunchedEffect(rideId) {
         safeApiCall { api.rideDetail(rideId) }.onSuccess { resp ->
@@ -429,11 +452,27 @@ fun EditTripScreen(session: Session, rideId: Int, onBack: () -> Unit, onSaved: (
                 Text("Vehicle: $vehicleLabel · ", color = GbcMuted, fontSize = 12.sp)
                 com.gobycab.app.ui.components.AcBadge(acType)
             }
-            OutlinedTextField(value = fromCity, onValueChange = { fromCity = it }, label = { Text("From") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+            com.gobycab.app.ui.components.OutlinedPlaceField(
+                label = "From", value = fromCity,
+                onChange = { fromCity = it },
+                onPlaceSelected = { city, point -> fromCity = city; fromPoint = point },
+            )
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(value = toCity, onValueChange = { toCity = it }, label = { Text("To") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+            com.gobycab.app.ui.components.OutlinedPlaceField(
+                label = "To", value = toCity,
+                onChange = { toCity = it },
+                onPlaceSelected = { city, point -> toCity = city; toPoint = point },
+            )
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = viaStops, onValueChange = { viaStops = it }, label = { Text("Via stops (optional)") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+            if (fromPoint != null || toPoint != null) {
+                Spacer(Modifier.height(10.dp))
+                com.gobycab.app.ui.components.RouteMap(
+                    fromPoint, toPoint, fromCity, toCity,
+                    onFromMoved = { city, point -> fromCity = city; fromPoint = point },
+                    onToMoved = { city, point -> toCity = city; toPoint = point },
+                )
+            }
             Spacer(Modifier.height(8.dp))
             com.gobycab.app.ui.components.DateField("Date", rideDate) { rideDate = it }
             Spacer(Modifier.height(8.dp))
