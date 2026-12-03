@@ -86,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php if ($error): ?><p class="error"><?= h($error) ?></p><?php endif; ?>
 
     <h3>Seat Map (bus-booking style)</h3>
-    <form method="post">
+    <form method="post" id="seatForm">
         <div class="seat-map">
             <?php foreach ($seats as $seat): ?>
                 <label class="seat
@@ -97,9 +97,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </label>
             <?php endforeach; ?>
         </div>
-        <p class="muted">Green = available, Grey = already booked / driver's own seat.</p>
+        <p class="muted">Green = available (tap to select), Grey = already booked. Selected seats turn dark with a ✓.</p>
+        <p class="seat-summary" id="seatSummary">No seats selected</p>
         <button type="submit">Book Selected Seats</button>
     </form>
 </div>
+<script>
+(function () {
+    var pricePerSeat = <?= json_encode((float) $ride['price_per_seat']) ?>;
+    var form = document.getElementById('seatForm');
+    var summary = document.getElementById('seatSummary');
+    var checkboxes = form.querySelectorAll('input[name="seat_ids[]"]');
+
+    function refresh() {
+        var count = 0;
+        checkboxes.forEach(function (cb) {
+            var label = cb.closest('label');
+            if (cb.checked) {
+                label.classList.add('seat-selected');
+                count++;
+            } else {
+                label.classList.remove('seat-selected');
+            }
+        });
+        summary.textContent = count === 0
+            ? 'No seats selected'
+            : count + ' seat' + (count > 1 ? 's' : '') + ' selected · ₹' + (count * pricePerSeat).toFixed(2);
+    }
+
+    checkboxes.forEach(function (cb) {
+        cb.addEventListener('change', refresh);
+    });
+    refresh();
+})();
+</script>
 </body>
 </html>

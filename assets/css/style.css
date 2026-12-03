@@ -199,9 +199,35 @@ button:hover, .btn:hover { background: var(--accent-dark); }
     cursor: pointer;
 }
 .seat input { display: none; }
-.seat-available { background: #fff8e1; border-color: var(--accent); color: var(--text-dark); }
+.seat-available { background: #fff8e1; border-color: var(--accent); color: var(--text-dark); position: relative; }
 .seat-available:hover { background: var(--accent); }
 .seat-taken { background: #ececec; border-color: #ccc; color: #999; cursor: not-allowed; }
+
+/* Selected seat: strong fill + checkmark badge, so it's obvious a seat is chosen */
+.seat-available:has(input:checked),
+.seat-available.seat-selected {
+    background: var(--success);
+    border-color: var(--success);
+    color: #fff;
+    box-shadow: 0 0 0 3px rgba(30,132,73,.25);
+}
+.seat-available.seat-selected::after,
+.seat-available:has(input:checked)::after {
+    content: "✓";
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background: var(--success);
+    color: #fff;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+    border: 2px solid #fff;
+}
+.seat-summary { margin: 10px 0; font-weight: 700; }
 
 /* ---------- Hero (home page) ---------- */
 .hero {

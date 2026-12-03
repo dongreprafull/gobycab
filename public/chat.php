@@ -130,9 +130,9 @@ $otherMobile = $phoneStatus === 'approved' ? ($isDriver ? $booking['passenger_mo
         </form>
     <?php endif; ?>
 
-    <div class="chat-messages">
+    <div class="chat-messages" id="chatMessages" data-last-id="<?= $messages ? (int) end($messages)['id'] : 0 ?>">
         <?php if (!$messages): ?>
-            <p class="muted">No messages yet. Say hello!</p>
+            <p class="muted" id="chatEmptyNote">No messages yet. Say hello!</p>
         <?php endif; ?>
         <?php foreach ($messages as $m): ?>
             <?php $fromMe = (int) $m['sender_id'] === $userId; ?>
@@ -152,11 +152,80 @@ $otherMobile = $phoneStatus === 'approved' ? ($isDriver ? $booking['passenger_mo
         <?php endforeach; ?>
     </div>
 
-    <form method="post" class="chat-input-row">
+    <form method="post" class="chat-input-row" id="chatForm">
         <input type="hidden" name="action" value="send">
-        <input type="text" name="message" placeholder="Type a message..." autocomplete="off" required>
+        <input type="text" name="message" id="chatMessageInput" placeholder="Type a message..." autocomplete="off" required>
         <button type="submit">Send</button>
     </form>
 </div>
+<script>
+(function () {
+    var bookingId = <?= json_encode($bookingId) ?>;
+    var messagesEl = document.getElementById('chatMessages');
+    var emptyNote = document.getElementById('chatEmptyNote');
+    var form = document.getElementById('chatForm');
+    var input = document.getElementById('chatMessageInput');
+
+    function escapeHtml(s) {
+        return (s || '').replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    function systemLabel(m) {
+        var who = m.from_me ? 'You' : escapeHtml(m.sender_name || '');
+        if (m.kind === 'phone_request') return who + ' requested the phone number';
+        if (m.kind === 'phone_approved') return who + ' approved the phone number request';
+        if (m.kind === 'phone_declined') return who + ' declined the phone number request';
+        return '';
+    }
+
+    function appendMessages(messages) {
+        if (!messages.length) return;
+        if (emptyNote) { emptyNote.remove(); }
+        messages.forEach(function (m) {
+            var div = document.createElement('div');
+            if (m.kind === 'text') {
+                div.className = 'chat-bubble ' + (m.from_me ? 'chat-bubble-me' : 'chat-bubble-other');
+                div.textContent = m.message || '';
+            } else {
+                div.className = 'chat-system-note';
+                div.innerHTML = systemLabel(m);
+            }
+            messagesEl.appendChild(div);
+        });
+        messagesEl.dataset.lastId = messages[messages.length - 1].id;
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function poll() {
+        var afterId = messagesEl.dataset.lastId || 0;
+        fetch('/public/chat_poll.php?booking_id=' + bookingId + '&after_id=' + afterId)
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data.ok) return;
+                appendMessages(data.messages || []);
+                // If the phone-share status just changed, do a full reload so the
+                // approve/decline box or revealed number stays in sync.
+                if (data.messages && data.messages.some(function (m) {
+                    return m.kind === 'phone_request' || m.kind === 'phone_approved' || m.kind === 'phone_declined';
+                })) {
+                    location.reload();
+                }
+            })
+            .catch(function () { /* ignore transient network errors */ });
+    }
+
+    // Scroll to the latest message on load, then poll for new ones every 3s.
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    setInterval(poll, 3000);
+
+    // After sending, clear the box right away (the page reload on submit
+    // already shows the new message, this just avoids a stale draft flash).
+    form.addEventListener('submit', function () {
+        setTimeout(function () { input.value = ''; }, 0);
+    });
+})();
+</script>
 </body>
 </html>
