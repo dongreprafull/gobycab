@@ -21,25 +21,78 @@ a { color: inherit; }
 
 /* ---------- Top nav ---------- */
 .nav {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
-    gap: 18px;
+    gap: 16px;
     padding: 14px 24px;
     background: var(--primary);
     color: #fff;
-    flex-wrap: wrap;
     border-bottom: 3px solid var(--accent);
 }
 .nav a { color: #e8e8e8; text-decoration: none; font-size: 14px; font-weight: 500; }
-.nav a:hover { color: var(--accent); }
 .nav .brand {
     font-weight: 800;
     font-size: 19px;
-    margin-right: 8px;
     color: var(--accent);
     letter-spacing: .3px;
+    white-space: nowrap;
 }
-.nav-user { margin-left: auto; font-size: 13px; color: #cfcfcf; }
+
+/* Center group: nav links as pill buttons, centered in the middle column */
+.nav-links {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.nav-links a {
+    padding: 8px 16px;
+    border-radius: 20px;
+    background: var(--primary-2);
+    border: 1px solid var(--border);
+    transition: background .15s ease, color .15s ease;
+    white-space: nowrap;
+}
+.nav-links a:hover { background: var(--accent); color: var(--primary); }
+.nav-links a.nav-admin { color: var(--accent); font-weight: 700; border-color: var(--accent); }
+.nav-links a.nav-admin:hover { background: var(--accent); color: var(--primary); }
+
+/* Right corner: login / user info */
+.nav-auth {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-self: end;
+    white-space: nowrap;
+}
+.nav-user { font-size: 13px; color: #cfcfcf; }
+.nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border-radius: 22px;
+    font-weight: 700;
+}
+.nav-btn-icon { font-size: 15px; line-height: 1; }
+.nav-btn-login {
+    background: var(--accent);
+    color: var(--primary) !important;
+}
+.nav-btn-login:hover { background: var(--accent-dark); color: var(--primary) !important; }
+.nav-btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    font-weight: 500;
+}
+.nav-btn-ghost:hover { background: var(--primary-2); color: var(--accent) !important; }
+
+@media (max-width: 760px) {
+    .nav { grid-template-columns: 1fr auto; }
+    .nav-links { grid-column: 1 / -1; order: 3; justify-content: center; }
+}
 
 /* ---------- Cards / containers ---------- */
 .card {

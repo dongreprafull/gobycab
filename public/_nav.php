@@ -4,18 +4,25 @@ $user = currentUser();
 ?>
 <nav class="nav">
     <a href="/public/index.php" class="brand">🚕 GoByCab</a>
-    <a href="/public/index.php">Find a Ride</a>
-    <a href="/public/post_ride.php">Post a Ride</a>
-    <a href="/public/my_bookings.php">My Rides</a>
-    <a href="/public/dues.php">Dues</a>
-    <a href="/public/report.php">Report a Vehicle</a>
-    <?php if ($user): ?>
-        <?php if (!empty($user['is_admin'])): ?>
-            <a href="/admin/index.php" style="color:#FFC107;font-weight:700;">Admin Panel</a>
+
+    <div class="nav-links">
+        <a href="/public/index.php">Find a Ride</a>
+        <a href="/public/post_ride.php">Post a Ride</a>
+        <a href="/public/my_bookings.php">My Rides</a>
+        <a href="/public/report.php">Report a Vehicle</a>
+        <?php if ($user && !empty($user['is_admin'])): ?>
+            <a href="/admin/index.php" class="nav-admin">Admin Panel</a>
         <?php endif; ?>
-        <span class="nav-user">Hi, <?= h($user['name'] ?: $user['mobile']) ?></span>
-        <a href="/public/logout.php">Logout</a>
-    <?php else: ?>
-        <a href="/public/login.php">Login</a>
-    <?php endif; ?>
+    </div>
+
+    <div class="nav-auth">
+        <?php if ($user): ?>
+            <span class="nav-user">Hi, <?= h($user['name'] ?: $user['mobile']) ?></span>
+            <a href="/public/logout.php" class="nav-btn nav-btn-ghost">Logout</a>
+        <?php else: ?>
+            <a href="/public/login.php" class="nav-btn nav-btn-login">
+                <span class="nav-btn-icon">👤</span> Login
+            </a>
+        <?php endif; ?>
+    </div>
 </nav>
