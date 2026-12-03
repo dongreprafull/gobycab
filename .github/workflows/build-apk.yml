@@ -55,3 +55,39 @@ jobs:
           prerelease: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Signed Play Store release bundle (.aab) -- only runs once the
+      # GOBYCAB_KEYSTORE_BASE64 / _PASSWORD / _ALIAS / _KEY_PASSWORD repo
+      # secrets are set. Until then these steps are skipped and the debug
+      # APK above is still produced as normal.
+      - name: Decode release keystore
+        if: ${{ secrets.GOBYCAB_KEYSTORE_BASE64 != '' }}
+        run: echo "${{ secrets.GOBYCAB_KEYSTORE_BASE64 }}" | base64 -d > app/gobycab-release.jks
+
+      - name: Build signed release AAB
+        if: ${{ secrets.GOBYCAB_KEYSTORE_BASE64 != '' }}
+        run: gradle bundleRelease --no-daemon
+        env:
+          GOBYCAB_KEYSTORE_PATH: gobycab-release.jks
+          GOBYCAB_KEYSTORE_PASSWORD: ${{ secrets.GOBYCAB_KEYSTORE_PASSWORD }}
+          GOBYCAB_KEY_ALIAS: ${{ secrets.GOBYCAB_KEY_ALIAS }}
+          GOBYCAB_KEY_PASSWORD: ${{ secrets.GOBYCAB_KEY_PASSWORD }}
+
+      - name: Upload AAB artifact
+        if: ${{ secrets.GOBYCAB_KEYSTORE_BASE64 != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: gobycab-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+
+      - name: Create/update "latest-aab" release with the signed bundle attached
+        if: ${{ secrets.GOBYCAB_KEYSTORE_BASE64 != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-aab
+          name: "GoByCab (latest signed Play Store bundle)"
+          body: "Auto-built, signed release .aab for Play Console upload."
+          files: android/app/build/outputs/bundle/release/app-release.aab
+          prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

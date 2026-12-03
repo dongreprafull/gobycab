@@ -8,3 +8,7 @@
 /captures/
 .externalNativeBuild/
 .cxx/
+
+# Never commit the Play Store release signing key or its passwords.
+*.jks
+*.keystore

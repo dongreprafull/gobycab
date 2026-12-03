@@ -11,16 +11,38 @@ android {
         applicationId = "com.gobycab.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "2.1"
         // Prafull's own domain (dailysocially.com subdomain) -- swap later for
         // the final production domain, no other code change needed.
         buildConfigField("String", "BASE_URL", "\"https://gobycab.dailysocially.com/\"")
     }
 
+    // Play Store release signing. Reads from environment variables only -- the
+    // keystore file itself and its passwords are never committed to this (public)
+    // repo. Locally/CI without these env vars set, the release build type simply
+    // falls back to unsigned (fine for CI's existing debug-only flow).
+    val ksPath = System.getenv("GOBYCAB_KEYSTORE_PATH")
+    val ksStorePass = System.getenv("GOBYCAB_KEYSTORE_PASSWORD")
+    val ksKeyAlias = System.getenv("GOBYCAB_KEY_ALIAS")
+    val ksKeyPass = System.getenv("GOBYCAB_KEY_PASSWORD")
+    if (!ksPath.isNullOrBlank()) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(ksPath)
+                storePassword = ksStorePass
+                keyAlias = ksKeyAlias
+                keyPassword = ksKeyPass
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (!ksPath.isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     buildFeatures {
