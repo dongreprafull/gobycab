@@ -5,14 +5,14 @@ plugins {
 
 android {
     namespace = "com.gobycab.app"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.gobycab.app"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 3
-        versionName = "2.1"
+        targetSdk = 36
+        versionCode = 4
+        versionName = "2.2"
         // Prafull's own domain (dailysocially.com subdomain) -- swap later for
         // the final production domain, no other code change needed.
         buildConfigField("String", "BASE_URL", "\"https://gobycab.dailysocially.com/\"")
