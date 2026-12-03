@@ -17,6 +17,10 @@ jobs:
     defaults:
       run:
         working-directory: android
+    env:
+      # `secrets` can't be used directly in step `if:` conditions, so resolve
+      # it to a plain env var once here and check that instead below.
+      HAS_RELEASE_KEYSTORE: ${{ secrets.GOBYCAB_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -61,11 +65,11 @@ jobs:
       # secrets are set. Until then these steps are skipped and the debug
       # APK above is still produced as normal.
       - name: Decode release keystore
-        if: ${{ secrets.GOBYCAB_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_RELEASE_KEYSTORE == 'true' }}
         run: echo "${{ secrets.GOBYCAB_KEYSTORE_BASE64 }}" | base64 -d > app/gobycab-release.jks
 
       - name: Build signed release AAB
-        if: ${{ secrets.GOBYCAB_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_RELEASE_KEYSTORE == 'true' }}
         run: gradle bundleRelease --no-daemon
         env:
           GOBYCAB_KEYSTORE_PATH: gobycab-release.jks
@@ -74,14 +78,14 @@ jobs:
           GOBYCAB_KEY_PASSWORD: ${{ secrets.GOBYCAB_KEY_PASSWORD }}
 
       - name: Upload AAB artifact
-        if: ${{ secrets.GOBYCAB_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_RELEASE_KEYSTORE == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: gobycab-release-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
 
       - name: Create/update "latest-aab" release with the signed bundle attached
-        if: ${{ secrets.GOBYCAB_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_RELEASE_KEYSTORE == 'true' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-aab
