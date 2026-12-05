@@ -61,16 +61,30 @@ if (!$popularRoutes) {
         <img class="hero-img" src="https://images.unsplash.com/photo-1475782944331-0ea8c9089a6a?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="Travellers sharing a carpool ride" loading="lazy">
     </div>
     <form method="get" class="search-form">
-        <input type="text" name="from_city" placeholder="From" value="<?= h($fromCity) ?>">
-        <input type="text" name="to_city" placeholder="To" value="<?= h($toCity) ?>">
-        <input type="date" name="ride_date" value="<?= h($rideDate) ?>">
-        <select name="seats" style="width:auto;">
-            <?php for ($i = 1; $i <= 6; $i++): ?>
-                <option value="<?= $i ?>" <?= $seats === $i ? 'selected' : '' ?>><?= $i ?> seat<?= $i > 1 ? 's' : '' ?></option>
-            <?php endfor; ?>
-        </select>
-        <label style="color:#fff;margin:0;"><input type="checkbox" name="ac_only" <?= $acOnly ? 'checked' : '' ?> style="width:auto;"> AC only</label>
-        <button type="submit">Search Cabs</button>
+        <div class="search-field">
+            <label>From</label>
+            <input type="text" name="from_city" placeholder="City or place" value="<?= h($fromCity) ?>">
+        </div>
+        <div class="search-divider"></div>
+        <div class="search-field">
+            <label>To</label>
+            <input type="text" name="to_city" placeholder="City or place" value="<?= h($toCity) ?>">
+        </div>
+        <div class="search-divider"></div>
+        <div class="search-field">
+            <label>Date</label>
+            <input type="date" name="ride_date" value="<?= h($rideDate) ?>">
+        </div>
+        <div class="search-divider"></div>
+        <div class="search-field search-field-seats">
+            <label>Passengers</label>
+            <select name="seats">
+                <?php for ($i = 1; $i <= 6; $i++): ?>
+                    <option value="<?= $i ?>" <?= $seats === $i ? 'selected' : '' ?>><?= $i ?> seat<?= $i > 1 ? 's' : '' ?></option>
+                <?php endfor; ?>
+            </select>
+        </div>
+        <button type="submit" class="search-btn">Search Cabs</button>
     </form>
 </div>
 
