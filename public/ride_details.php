@@ -85,7 +85,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <?php if ($error): ?><p class="error"><?= h($error) ?></p><?php endif; ?>
 
-    <h3>Seat Map (bus-booking style)</h3>
     <form method="post" id="seatForm">
         <div class="seat-map">
             <?php foreach ($seats as $seat): ?>
