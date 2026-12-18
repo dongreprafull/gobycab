@@ -23,6 +23,12 @@ $messages = array_map(function ($m) use ($userId) {
     ];
 }, $stmt->fetchAll());
 
+// Fetching the thread (the app polls this while the chat screen is open) counts as
+// reading everything in it so far.
+if ($messages) {
+    markChatRead($bookingId, $userId, (int) end($messages)['id']);
+}
+
 $stmt = $pdo->prepare('SELECT * FROM phone_share WHERE booking_id = ?');
 $stmt->execute([$bookingId]);
 $share = $stmt->fetch();

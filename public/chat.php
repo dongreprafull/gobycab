@@ -2,30 +2,7 @@
 require_once __DIR__ . '/../includes/functions.php';
 requireLogin();
 $userId = currentUserId();
-
-function ensureChatTablesWeb(): void {
-    global $pdo;
-    $pdo->exec(
-        "CREATE TABLE IF NOT EXISTS chat_messages (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            booking_id INT NOT NULL,
-            sender_id INT NOT NULL,
-            kind ENUM('text','phone_request','phone_approved','phone_declined') NOT NULL DEFAULT 'text',
-            message VARCHAR(1000) NULL,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            INDEX (booking_id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
-    );
-    $pdo->exec(
-        "CREATE TABLE IF NOT EXISTS phone_share (
-            booking_id INT PRIMARY KEY,
-            requested_by INT NULL,
-            status ENUM('none','requested','approved','declined') NOT NULL DEFAULT 'none',
-            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
-    );
-}
-ensureChatTablesWeb();
+ensureChatTables();
 
 $bookingId = (int) ($_GET['booking_id'] ?? 0);
 $stmt = $pdo->prepare(
@@ -60,6 +37,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($message !== '') {
             $pdo->prepare("INSERT INTO chat_messages (booking_id, sender_id, kind, message) VALUES (?, ?, 'text', ?)")
                 ->execute([$bookingId, $userId, $message]);
+            markChatRead($bookingId, $userId, (int) $pdo->lastInsertId());
+            $senderName = currentUser()['name'] ?? 'New message';
+            sendPushToUser($otherUserId, $senderName, $message, ['booking_id' => (string) $bookingId]);
         }
     } elseif ($action === 'request_phone') {
         $pdo->prepare(
@@ -90,6 +70,11 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute([$bookingId]);
 $messages = $stmt->fetchAll();
+
+// Viewing this page counts as reading the thread up to the latest message so far.
+if ($messages) {
+    markChatRead($bookingId, $userId, (int) end($messages)['id']);
+}
 
 $shareStmt = $pdo->prepare('SELECT * FROM phone_share WHERE booking_id = ?');
 $shareStmt->execute([$bookingId]);
@@ -169,6 +154,45 @@ $otherMobile = $phoneStatus === 'approved' ? ($isDriver ? $booking['passenger_mo
     var emptyNote = document.getElementById('chatEmptyNote');
     var form = document.getElementById('chatForm');
     var input = document.getElementById('chatMessageInput');
+    var originalTitle = document.title;
+    var titleFlashTimer = null;
+
+    // Short two-tone "ding" built with the Web Audio API -- no audio file needed, works
+    // offline, and browsers allow it here because it follows the page's own fetch/poll
+    // activity rather than firing with no prior user interaction.
+    function playNotificationSound() {
+        try {
+            var ctx = new (window.AudioContext || window.webkitAudioContext)();
+            [880, 1175].forEach(function (freq, i) {
+                var osc = ctx.createOscillator();
+                var gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                var start = ctx.currentTime + i * 0.12;
+                gain.gain.setValueAtTime(0.0001, start);
+                gain.gain.exponentialRampToValueAtTime(0.25, start + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+                osc.connect(gain).connect(ctx.destination);
+                osc.start(start);
+                osc.stop(start + 0.25);
+            });
+        } catch (e) { /* Web Audio unsupported -- skip the sound, chat still works */ }
+    }
+
+    // Flashes the browser tab title so a reply is noticeable even when the tab isn't focused.
+    function flashTitle() {
+        if (document.hasFocus()) return;
+        var showingAlert = false;
+        if (titleFlashTimer) clearInterval(titleFlashTimer);
+        titleFlashTimer = setInterval(function () {
+            document.title = showingAlert ? originalTitle : '\uD83D\uDCAC New message!';
+            showingAlert = !showingAlert;
+        }, 1000);
+    }
+    window.addEventListener('focus', function () {
+        if (titleFlashTimer) { clearInterval(titleFlashTimer); titleFlashTimer = null; }
+        document.title = originalTitle;
+    });
 
     function escapeHtml(s) {
         return (s || '').replace(/[&<>"']/g, function (c) {
@@ -187,11 +211,18 @@ $otherMobile = $phoneStatus === 'approved' ? ($isDriver ? $booking['passenger_mo
     function appendMessages(messages) {
         if (!messages.length) return;
         if (emptyNote) { emptyNote.remove(); }
+        var newFromOther = false;
         messages.forEach(function (m) {
             var div = document.createElement('div');
             if (m.kind === 'text') {
                 div.className = 'chat-bubble ' + (m.from_me ? 'chat-bubble-me' : 'chat-bubble-other');
                 div.textContent = m.message || '';
+                if (!m.from_me) {
+                    newFromOther = true;
+                    div.style.transition = 'background-color 1.2s ease';
+                    div.style.boxShadow = '0 0 0 2px #ffd400';
+                    setTimeout(function () { div.style.boxShadow = 'none'; }, 1500);
+                }
             } else {
                 div.className = 'chat-system-note';
                 div.innerHTML = systemLabel(m);
@@ -200,6 +231,10 @@ $otherMobile = $phoneStatus === 'approved' ? ($isDriver ? $booking['passenger_mo
         });
         messagesEl.dataset.lastId = messages[messages.length - 1].id;
         messagesEl.scrollTop = messagesEl.scrollHeight;
+        if (newFromOther) {
+            playNotificationSound();
+            flashTitle();
+        }
     }
 
     function poll() {

@@ -126,6 +126,12 @@ interface GoByCabApi {
 
     @POST("api/chat/respond_phone.php")
     suspend fun respondPhone(@Body body: RespondPhoneRequest): ChatActionResponse
+
+    @GET("api/chat/unread_count.php")
+    suspend fun chatUnreadCount(): ChatUnreadCountResponse
+
+    @POST("api/push/register.php")
+    suspend fun registerPushToken(@Body body: RegisterPushTokenRequest): RegisterPushTokenResponse
 }
 
 /** Free OpenStreetMap geocoding (Nominatim) -- no API key needed. Used only to

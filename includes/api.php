@@ -77,28 +77,7 @@ function requireApiAuth(): int {
     return $id;
 }
 
-function ensureChatTables(): void {
-    global $pdo;
-    $pdo->exec(
-        "CREATE TABLE IF NOT EXISTS chat_messages (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            booking_id INT NOT NULL,
-            sender_id INT NOT NULL,
-            kind ENUM('text','phone_request','phone_approved','phone_declined') NOT NULL DEFAULT 'text',
-            message VARCHAR(1000) NULL,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            INDEX (booking_id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
-    );
-    $pdo->exec(
-        "CREATE TABLE IF NOT EXISTS phone_share (
-            booking_id INT PRIMARY KEY,
-            requested_by INT NULL,
-            status ENUM('none','requested','approved','declined') NOT NULL DEFAULT 'none',
-            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
-    );
-}
+// ensureChatTables() now lives in functions.php (shared with the web chat pages).
 
 /** Loads a booking + its ride, and checks the given user is the driver or passenger on it. Exits with 403/404 if not. */
 function loadBookingForParty(int $bookingId, int $userId): array {

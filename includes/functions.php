@@ -226,3 +226,161 @@ function logAdminAction(int $adminId, string $action, string $targetType, ?int $
     $pdo->prepare('INSERT INTO admin_action_log (admin_id, action, target_type, target_id, notes) VALUES (?, ?, ?, ?, ?)')
         ->execute([$adminId, $action, $targetType, $targetId, $notes]);
 }
+
+/**
+ * Chat + notification tables, shared by the web chat pages (public/chat.php,
+ * public/chat_poll.php) and the Android chat API (api/chat/*.php). Safe to call
+ * repeatedly -- each statement is CREATE TABLE IF NOT EXISTS.
+ */
+function ensureChatTables(): void {
+    global $pdo;
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS chat_messages (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            booking_id INT NOT NULL,
+            sender_id INT NOT NULL,
+            kind ENUM('text','phone_request','phone_approved','phone_declined') NOT NULL DEFAULT 'text',
+            message VARCHAR(1000) NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            INDEX (booking_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+    );
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS phone_share (
+            booking_id INT PRIMARY KEY,
+            requested_by INT NULL,
+            status ENUM('none','requested','approved','declined') NOT NULL DEFAULT 'none',
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+    );
+    // Tracks, per reader, the last chat_messages.id they've seen in a booking's thread --
+    // the basis for unread badges/counts on both web and Android.
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS chat_reads (
+            booking_id INT NOT NULL,
+            user_id INT NOT NULL,
+            last_read_message_id INT NOT NULL DEFAULT 0,
+            PRIMARY KEY (booking_id, user_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+    );
+    // Device/browser push tokens, registered once Firebase Cloud Messaging is wired up;
+    // sendPushToUser() below no-ops until FCM credentials are configured.
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS push_tokens (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            token VARCHAR(255) NOT NULL,
+            platform ENUM('web','android') NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uniq_token (token),
+            INDEX (user_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+    );
+}
+
+/** Marks every message up to $uptoMessageId as read by $userId in a booking's chat thread. */
+function markChatRead(int $bookingId, int $userId, int $uptoMessageId): void {
+    global $pdo;
+    if ($uptoMessageId <= 0) return;
+    ensureChatTables();
+    $pdo->prepare(
+        'INSERT INTO chat_reads (booking_id, user_id, last_read_message_id) VALUES (?, ?, ?)
+         ON DUPLICATE KEY UPDATE last_read_message_id = GREATEST(last_read_message_id, VALUES(last_read_message_id))'
+    )->execute([$bookingId, $userId, $uptoMessageId]);
+}
+
+/** Unread message count for one booking's chat thread, from $userId's point of view. */
+function unreadCountForBooking(int $bookingId, int $userId): int {
+    global $pdo;
+    ensureChatTables();
+    $stmt = $pdo->prepare('SELECT last_read_message_id FROM chat_reads WHERE booking_id = ? AND user_id = ?');
+    $stmt->execute([$bookingId, $userId]);
+    $lastRead = (int) ($stmt->fetchColumn() ?: 0);
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM chat_messages WHERE booking_id = ? AND id > ? AND sender_id != ?');
+    $stmt->execute([$bookingId, $lastRead, $userId]);
+    return (int) $stmt->fetchColumn();
+}
+
+/** Bulk version of unreadCountForBooking() for a list of booking ids -- one query instead of N. */
+function unreadCountsForBookings(array $bookingIds, int $userId): array {
+    if (!$bookingIds) return [];
+    global $pdo;
+    ensureChatTables();
+    $placeholders = implode(',', array_fill(0, count($bookingIds), '?'));
+    $stmt = $pdo->prepare(
+        "SELECT m.booking_id, COUNT(*) AS c
+         FROM chat_messages m
+         LEFT JOIN chat_reads cr ON cr.booking_id = m.booking_id AND cr.user_id = ?
+         WHERE m.booking_id IN ($placeholders) AND m.sender_id != ? AND m.id > COALESCE(cr.last_read_message_id, 0)
+         GROUP BY m.booking_id"
+    );
+    $stmt->execute(array_merge([$userId], $bookingIds, [$userId]));
+    $out = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $out[(int) $row['booking_id']] = (int) $row['c'];
+    }
+    return $out;
+}
+
+/** Total unread chat messages across every booking thread $userId is a party to. */
+function totalUnreadChatCount(int $userId): int {
+    global $pdo;
+    ensureChatTables();
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(*) FROM chat_messages m
+         JOIN bookings b ON b.id = m.booking_id
+         JOIN rides r ON r.id = b.ride_id
+         LEFT JOIN chat_reads cr ON cr.booking_id = m.booking_id AND cr.user_id = ?
+         WHERE (b.passenger_id = ? OR r.driver_id = ?)
+           AND m.sender_id != ?
+           AND m.id > COALESCE(cr.last_read_message_id, 0)"
+    );
+    $stmt->execute([$userId, $userId, $userId, $userId]);
+    return (int) $stmt->fetchColumn();
+}
+
+/** Saves/refreshes a push token for a user. Safe to call again with the same token (just moves owner). */
+function registerPushToken(int $userId, string $token, string $platform): void {
+    global $pdo;
+    ensureChatTables();
+    $pdo->prepare(
+        'INSERT INTO push_tokens (user_id, token, platform) VALUES (?, ?, ?)
+         ON DUPLICATE KEY UPDATE user_id = VALUES(user_id), platform = VALUES(platform)'
+    )->execute([$userId, $token, $platform]);
+}
+
+/**
+ * Sends a push notification to every device/browser $userId has registered, via Firebase
+ * Cloud Messaging. No-ops (does nothing, throws nothing) until FCM is configured --
+ * see GOBYCAB_FCM_SERVER_KEY below -- so it's safe to call from chat send paths right now.
+ */
+function sendPushToUser(int $userId, string $title, string $body, array $data = []): void {
+    global $pdo;
+    $serverKey = defined('GOBYCAB_FCM_SERVER_KEY') ? GOBYCAB_FCM_SERVER_KEY : (getenv('GOBYCAB_FCM_SERVER_KEY') ?: '');
+    if ($serverKey === '') return; // Firebase not configured yet -- silently skip.
+
+    ensureChatTables();
+    $stmt = $pdo->prepare('SELECT token FROM push_tokens WHERE user_id = ?');
+    $stmt->execute([$userId]);
+    $tokens = array_column($stmt->fetchAll(), 'token');
+    if (!$tokens) return;
+
+    foreach ($tokens as $token) {
+        $payload = json_encode([
+            'to' => $token,
+            'notification' => ['title' => $title, 'body' => $body, 'sound' => 'default'],
+            'data' => $data,
+            'priority' => 'high',
+        ]);
+        $ch = curl_init('https://fcm.googleapis.com/fcm/send');
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_HTTPHEADER => ['Authorization: key=' . $serverKey, 'Content-Type: application/json'],
+            CURLOPT_POSTFIELDS => $payload,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 5,
+        ]);
+        curl_exec($ch);
+        curl_close($ch);
+    }
+}

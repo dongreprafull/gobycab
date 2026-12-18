@@ -29,8 +29,11 @@ $stmt = $pdo->prepare(
      LIMIT 100"
 );
 $stmt->execute([$userId, $userId]);
+$rows = $stmt->fetchAll();
 
-$threads = array_map(function ($row) use ($userId) {
+$unreadByBooking = unreadCountsForBookings(array_column($rows, 'booking_id'), $userId);
+
+$threads = array_map(function ($row) use ($userId, $unreadByBooking) {
     $isDriver = (int) $row['driver_id'] === $userId;
     return [
         'booking_id' => (int) $row['booking_id'],
@@ -47,7 +50,8 @@ $threads = array_map(function ($row) use ($userId) {
         },
         'last_at' => $row['last_at'],
         'from_me' => $row['last_sender_id'] !== null && (int) $row['last_sender_id'] === $userId,
+        'unread_count' => $unreadByBooking[(int) $row['booking_id']] ?? 0,
     ];
-}, $stmt->fetchAll());
+}, $rows);
 
-jsonOut(['ok' => true, 'threads' => $threads]);
+jsonOut(['ok' => true, 'threads' => $threads, 'total_unread' => array_sum($unreadByBooking)]);

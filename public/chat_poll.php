@@ -43,6 +43,13 @@ $messages = array_map(function ($m) use ($userId) {
     ];
 }, $rows);
 
+// The chat page is actively open and polling, which counts as reading up to whatever
+// came back (or $afterId if nothing new arrived yet).
+$latestId = $rows ? (int) end($rows)['id'] : $afterId;
+if ($latestId > 0) {
+    markChatRead($bookingId, $userId, $latestId);
+}
+
 $shareStmt = $pdo->prepare('SELECT * FROM phone_share WHERE booking_id = ?');
 $shareStmt->execute([$bookingId]);
 $share = $shareStmt->fetch();

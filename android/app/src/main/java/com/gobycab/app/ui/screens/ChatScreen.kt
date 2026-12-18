@@ -255,13 +255,31 @@ fun InboxScreen(session: com.gobycab.app.data.Session, onOpenChat: (Int) -> Unit
                         modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                     ) {
                         Column(Modifier.padding(14.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(t.other_name, color = GbcTextDark, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 15.sp)
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(t.other_name, color = GbcTextDark, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 15.sp)
+                                    if (t.unread_count > 0) {
+                                        Spacer(Modifier.width(6.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .background(Color(0xFFE63946), RoundedCornerShape(50))
+                                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                                        ) {
+                                            Text(
+                                                if (t.unread_count > 99) "99+" else t.unread_count.toString(),
+                                                color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                                            )
+                                        }
+                                    }
+                                }
                                 Text("${t.from_city} → ${t.to_city}", color = GbcMuted, fontSize = 11.sp)
                             }
                             if (t.last_message != null) {
                                 Spacer(Modifier.height(4.dp))
-                                Text(t.last_message, color = GbcMuted, fontSize = 13.sp, maxLines = 1)
+                                Text(
+                                    t.last_message, color = GbcMuted, fontSize = 13.sp, maxLines = 1,
+                                    fontWeight = if (t.unread_count > 0) FontWeight.Bold else FontWeight.Normal,
+                                )
                             }
                         }
                     }

@@ -122,6 +122,13 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute([$userId]);
 $myBookings = $stmt->fetchAll();
+
+// Unread chat counts for every booking shown on this page (one query instead of N).
+$allBookingIds = array_merge(
+    array_column(array_merge(...array_values($bookingsByRide ?: [])), 'id'),
+    array_column($myBookings, 'id')
+);
+$unreadByBooking = unreadCountsForBookings($allBookingIds, $userId);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -156,7 +163,7 @@ $myBookings = $stmt->fetchAll();
                     <?= h($b['passenger_name']) ?> &mdash; <?= $b['seats_booked'] ?> seat(s), &#8377;<?= number_format($b['total_fare'], 2) ?>
                     &mdash; status: <strong><?= h($b['status']) ?></strong>
                     <?php if (in_array($b['status'], ['pending', 'accepted', 'completed'], true)): ?>
-                        <a href="/public/chat.php?booking_id=<?= $b['id'] ?>" class="btn-chat">Chat</a>
+                        <a href="/public/chat.php?booking_id=<?= $b['id'] ?>" class="btn-chat">Chat<?php if (!empty($unreadByBooking[$b['id']])): ?> <span class="chat-badge"><?= $unreadByBooking[$b['id']] ?></span><?php endif; ?></a>
                     <?php endif; ?>
                     <?php if ($b['status'] === 'pending'): ?>
                         <form method="post" class="inline-form">
@@ -201,7 +208,7 @@ $myBookings = $stmt->fetchAll();
             &mdash; <?= $b['seats_booked'] ?> seat(s), &#8377;<?= number_format($b['total_fare'], 2) ?>
             &mdash; driver: <?= h($b['driver_name']) ?> &mdash; status: <strong><?= h($b['status']) ?></strong>
             <?php if (in_array($b['status'], ['pending', 'accepted', 'completed'], true)): ?>
-                <a href="/public/chat.php?booking_id=<?= $b['id'] ?>" class="btn-chat">Chat</a>
+                <a href="/public/chat.php?booking_id=<?= $b['id'] ?>" class="btn-chat">Chat<?php if (!empty($unreadByBooking[$b['id']])): ?> <span class="chat-badge"><?= $unreadByBooking[$b['id']] ?></span><?php endif; ?></a>
             <?php endif; ?>
 
             <?php if (in_array($b['status'], ['pending', 'accepted'], true)): ?>

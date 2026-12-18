@@ -179,5 +179,10 @@ data class ChatThread(
     val last_message: String?,
     val last_at: String?,
     val from_me: Boolean = false,
+    val unread_count: Int = 0,
 )
-data class ChatInboxResponse(val ok: Boolean, val threads: List<ChatThread> = emptyList(), val error: String? = null)
+data class ChatInboxResponse(val ok: Boolean, val threads: List<ChatThread> = emptyList(), val total_unread: Int = 0, val error: String? = null)
+data class ChatUnreadCountResponse(val ok: Boolean, val count: Int = 0, val error: String? = null)
+
+data class RegisterPushTokenRequest(val token: String, val platform: String = "android")
+data class RegisterPushTokenResponse(val ok: Boolean, val error: String? = null)

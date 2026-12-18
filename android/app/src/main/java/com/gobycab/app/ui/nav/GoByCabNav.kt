@@ -272,6 +272,7 @@ private fun MainShell(session: Session, rootNav: NavHostController) {
     // on top of the stack rather than switching the content area, same as the reference app.
     var tab by remember { mutableIntStateOf(0) }
     var bookingsRefreshKey by remember { mutableIntStateOf(0) }
+    var unreadChatCount by remember { mutableIntStateOf(0) }
     val name by session.userNameFlow.collectAsState(initial = null)
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -290,6 +291,7 @@ private fun MainShell(session: Session, rootNav: NavHostController) {
         while (true) {
             runCatching {
                 com.gobycab.app.data.safeApiCall { api.chatInbox() }.onSuccess { resp ->
+                    unreadChatCount = resp.total_unread
                     // Skip threads whose latest activity is our own message/action -- otherwise
                     // sending a message beeps the sender too, since their own inbox also shows
                     // a new last_at for that thread.
@@ -337,7 +339,17 @@ private fun MainShell(session: Session, rootNav: NavHostController) {
                             tab = index
                             if (index == 1) bookingsRefreshKey++
                         },
-                        icon = { Icon(icon, contentDescription = label) },
+                        icon = {
+                            if (index == 2 && unreadChatCount > 0) {
+                                androidx.compose.material3.BadgedBox(badge = {
+                                    androidx.compose.material3.Badge(containerColor = Color(0xFFE63946)) {
+                                        Text(if (unreadChatCount > 99) "99+" else unreadChatCount.toString())
+                                    }
+                                }) { Icon(icon, contentDescription = label) }
+                            } else {
+                                Icon(icon, contentDescription = label)
+                            }
+                        },
                         label = { Text(label, fontSize = 10.sp) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = GbcYellow, selectedTextColor = GbcYellow,
