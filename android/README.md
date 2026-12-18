@@ -39,14 +39,15 @@ the user in natively:
 - **Facebook**: the Facebook Login SDK (`com.facebook.android:facebook-login`)
   returns an access token, POSTed to `api/auth/facebook_login.php`.
 
-**Before this will actually sign anyone in**, two sets of placeholders need
-real values (both already wired into the code, just empty):
+**Google sign-in is live**: `GOOGLE_WEB_CLIENT_ID` in `app/build.gradle.kts`
+is set to the real Web application OAuth client ID, and the matching
+client ID + secret are configured server-side (`includes/oauth.local.php`
+on the production server).
 
-1. `app/build.gradle.kts` → `GOOGLE_WEB_CLIENT_ID` buildConfigField: paste
-   the **Web application** OAuth client ID from Google Cloud Console (the
-   backend's `includes/oauth_config.php` needs the matching client ID +
-   secret as `GOBYCAB_GOOGLE_CLIENT_ID` / `GOBYCAB_GOOGLE_CLIENT_SECRET`).
-2. `app/src/main/res/values/strings.xml` → `facebook_app_id`,
+**Facebook sign-in still needs its placeholders filled in** (already wired
+into the code, just empty):
+
+1. `app/src/main/res/values/strings.xml` → `facebook_app_id`,
    `facebook_client_token`, `fb_login_protocol_scheme`: from a Meta for
    Developers app with Facebook Login enabled (backend needs
    `GOBYCAB_FACEBOOK_APP_ID` / `GOBYCAB_FACEBOOK_APP_SECRET` to match).

@@ -23,7 +23,7 @@ android {
         // at https://console.cloud.google.com/apis/credentials and paste it
         // here (fine to keep in source -- client IDs aren't secret; only the
         // client SECRET, which lives server-side only, must stay private).
-        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"PUT_YOUR_GOOGLE_WEB_CLIENT_ID_HERE\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"155358069818-jmq4rtjlmvum4uqucmn8pi69esb2142j.apps.googleusercontent.com\"")
     }
 
     // Play Store release signing. Reads from environment variables only -- the
