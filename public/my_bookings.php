@@ -9,6 +9,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $bookingId = (int) ($_POST['booking_id'] ?? 0);
 
+    if ($action === 'cancel_ride') {
+        $rideId = (int) ($_POST['ride_id'] ?? 0);
+        $reason = trim($_POST['reason'] ?? '');
+        $stmt = $pdo->prepare('SELECT * FROM rides WHERE id = ?');
+        $stmt->execute([$rideId]);
+        $ride = $stmt->fetch();
+
+        if (!$ride || (int) $ride['driver_id'] !== $userId) {
+            $notice = 'Ride not found.';
+        } elseif ($reason === '') {
+            $notice = 'A reason is required to cancel.';
+        } elseif (!in_array($ride['status'], ['live', 'full'], true)) {
+            $notice = 'This ride can no longer be cancelled.';
+        } elseif (isBlockedForCancellationsToday($userId)) {
+            $notice = 'You have already cancelled twice today. Please try again tomorrow.';
+        } else {
+            $pdo->beginTransaction();
+            try {
+                $pdo->prepare("UPDATE rides SET status = 'cancelled', cancel_reason = ? WHERE id = ?")->execute([$reason, $rideId]);
+                $pdo->prepare(
+                    "UPDATE bookings SET status = 'cancelled', cancel_reason = ?, cancelled_by = 'driver'
+                     WHERE ride_id = ? AND status IN ('pending','accepted')"
+                )->execute([$reason, $rideId]);
+                $pdo->prepare("UPDATE ride_seats SET status = 'available', booking_id = NULL WHERE ride_id = ?")->execute([$rideId]);
+                logCancellation($userId, 'driver', $reason, null, $rideId);
+                $pdo->commit();
+                $notice = 'Ride cancelled. You have used ' . cancellationsToday($userId) . '/2 cancellations today.';
+            } catch (Exception $e) {
+                $pdo->rollBack();
+                $notice = 'Could not cancel the ride, please try again.';
+            }
+        }
+    }
+
     $stmt = $pdo->prepare(
         'SELECT b.*, r.driver_id, r.id AS ride_id FROM bookings b JOIN rides r ON r.id = b.ride_id WHERE b.id = ?'
     );
@@ -98,6 +132,7 @@ $myBookings = $stmt->fetchAll();
 <?php if ($notice): ?><div class="card notice"><?= h($notice) ?></div><?php endif; ?>
 <?php if (isset($_GET['posted'])): ?><div class="card notice">Your ride has been posted!</div><?php endif; ?>
 <?php if (isset($_GET['booked'])): ?><div class="card notice">Booking request sent. Please wait for the driver to accept.</div><?php endif; ?>
+<?php if (isset($_GET['edited'])): ?><div class="card notice">Ride updated.</div><?php endif; ?>
 
 <div class="card">
     <h2>Rides You've Posted (Driver)</h2>
@@ -106,6 +141,16 @@ $myBookings = $stmt->fetchAll();
         <div class="ride-card-static">
             <strong><?= h($ride['from_city']) ?> &rarr; <?= h($ride['to_city']) ?></strong>
             (<?= h($ride['ride_date']) ?>, <?= h($ride['status']) ?>)
+            <?php if (in_array($ride['status'], ['live', 'full'], true)): ?>
+                <a href="/public/edit_ride.php?id=<?= $ride['id'] ?>" class="btn-chat">Edit</a>
+                <form method="post" class="inline-form" onsubmit="return confirm('Cancel this ride? This cannot be undone.');">
+                    <?= csrfField() ?>
+                    <input type="hidden" name="action" value="cancel_ride">
+                    <input type="hidden" name="ride_id" value="<?= $ride['id'] ?>">
+                    <input type="text" name="reason" placeholder="Cancel reason" required>
+                    <button type="submit">Cancel Ride</button>
+                </form>
+            <?php endif; ?>
             <?php foreach ($bookingsByRide[$ride['id']] ?? [] as $b): ?>
                 <div class="booking-row">
                     <?= h($b['passenger_name']) ?> &mdash; <?= $b['seats_booked'] ?> seat(s), &#8377;<?= number_format($b['total_fare'], 2) ?>

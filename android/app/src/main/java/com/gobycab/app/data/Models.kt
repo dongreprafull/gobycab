@@ -129,6 +129,8 @@ data class BookingActionResponse(val ok: Boolean, val status: String? = null, va
 data class Vehicle(val id: Int, val vehicle_number: String, val category_seats: Int, val ac_type: String, val status: String, val car_name: String? = null)
 data class MyVehiclesResponse(val ok: Boolean, val vehicles: List<Vehicle> = emptyList(), val error: String? = null)
 data class AddVehicleResponse(val ok: Boolean, val vehicle_id: Int? = null, val error: String? = null)
+data class UpdateVehicleRequest(val vehicle_id: Int, val vehicle_number: String, val car_name: String, val category_seats: Int, val ac_type: String)
+data class DeleteVehicleRequest(val vehicle_id: Int)
 
 data class Due(val id: Int, val from_city: String, val to_city: String, val ride_date: String, val seats: Int, val rate: Double, val amount: Double, val status: String)
 data class DuesResponse(val ok: Boolean, val dues: List<Due> = emptyList(), val total_due: Double = 0.0, val error: String? = null)

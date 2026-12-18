@@ -88,6 +88,12 @@ interface GoByCabApi {
         @Part vehiclePhoto: MultipartBody.Part? = null,
     ): AddVehicleResponse
 
+    @POST("api/vehicles/update.php")
+    suspend fun updateVehicle(@Body body: UpdateVehicleRequest): AddVehicleResponse
+
+    @POST("api/vehicles/delete.php")
+    suspend fun deleteVehicle(@Body body: DeleteVehicleRequest): AddVehicleResponse
+
     @GET("api/dues/mine.php")
     suspend fun myDues(): DuesResponse
 

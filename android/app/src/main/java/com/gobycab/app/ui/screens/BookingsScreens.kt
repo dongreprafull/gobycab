@@ -236,7 +236,14 @@ fun CancelReasonDialog(title: String = "Cancellation reason", onDismiss: () -> U
 }
 
 @Composable
-fun ProfileScreen(session: Session, onBack: () -> Unit, onLogout: () -> Unit, onAddVehicle: () -> Unit, onReportVehicle: () -> Unit) {
+fun ProfileScreen(
+    session: Session,
+    onBack: () -> Unit,
+    onLogout: () -> Unit,
+    onEditProfile: () -> Unit,
+    onManageVehicles: () -> Unit,
+    onReportVehicle: () -> Unit,
+) {
     val name by session.userNameFlow.collectAsState(initial = null)
     val mobile by session.userMobileFlow.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
@@ -245,14 +252,20 @@ fun ProfileScreen(session: Session, onBack: () -> Unit, onLogout: () -> Unit, on
         TopBarRow("Profile", onBack)
         Column(Modifier.padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(4.dp))
-        Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = GbcSurface), modifier = Modifier.fillMaxWidth()) {
+        Card(
+            onClick = onEditProfile,
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = GbcSurface),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Column(Modifier.padding(16.dp)) {
                 Text(name ?: "", color = GbcTextDark, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(mobile ?: "", color = GbcMuted, fontSize = 13.sp)
+                Text("Tap to edit", color = GbcMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }
         Spacer(Modifier.height(20.dp))
-        ProfileRow("Register / Manage Vehicle", onAddVehicle)
+        ProfileRow("My Vehicles", onManageVehicles)
         ProfileRow("Report a Vehicle (misuse)", onReportVehicle)
         Spacer(Modifier.height(24.dp))
         PrimaryButton("Logout", onClick = { scope.launch { session.clear(); onLogout() } })

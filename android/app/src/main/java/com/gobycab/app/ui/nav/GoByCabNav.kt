@@ -75,6 +75,9 @@ private object Routes {
     const val DUES = "dues"
     const val CHAT = "chat/{bookingId}"
     const val PROFILE = "profile"
+    const val EDIT_PROFILE = "edit_profile"
+    const val MANAGE_VEHICLES = "manage_vehicles"
+    const val EDIT_VEHICLE = "edit_vehicle/{vehicleId}"
 }
 
 @androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -200,8 +203,34 @@ fun GoByCabNavHost(session: Session) {
                 session,
                 onBack = { navController.popBackStack() },
                 onLogout = { navController.navigate(Routes.SPLASH) { popUpTo(0) } },
-                onAddVehicle = { navController.navigate(Routes.ADD_VEHICLE) },
+                onEditProfile = { navController.navigate(Routes.EDIT_PROFILE) },
+                onManageVehicles = { navController.navigate(Routes.MANAGE_VEHICLES) },
                 onReportVehicle = { navController.navigate(Routes.REPORT_VEHICLE) },
+            )
+        }
+        composable(Routes.EDIT_PROFILE) {
+            EditProfileScreen(
+                session,
+                onBack = { navController.popBackStack() },
+                onSaved = { navController.popBackStack() },
+            )
+        }
+        composable(Routes.MANAGE_VEHICLES) {
+            ManageVehiclesScreen(
+                session,
+                onBack = { navController.popBackStack() },
+                onAddVehicle = { navController.navigate(Routes.ADD_VEHICLE) },
+                onEditVehicle = { vehicleId -> navController.navigate("edit_vehicle/$vehicleId") },
+            )
+        }
+        composable(Routes.EDIT_VEHICLE, arguments = listOf(navArgument("vehicleId") { type = NavType.IntType })) { entry ->
+            val vehicleId = entry.arguments?.getInt("vehicleId") ?: 0
+            EditVehicleScreen(
+                session,
+                vehicleId = vehicleId,
+                onBack = { navController.popBackStack() },
+                onSaved = { navController.popBackStack() },
+                onDeleted = { navController.popBackStack() },
             )
         }
         }
