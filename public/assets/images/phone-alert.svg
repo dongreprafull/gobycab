@@ -1,0 +1,31 @@
+<svg viewBox="0 0 700 700" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Checking ride alerts on a phone">
+  <rect width="700" height="700" rx="28" fill="#FFF6D9"/>
+  <!-- phone -->
+  <rect x="230" y="110" width="240" height="480" rx="36" fill="#1A1A1A"/>
+  <rect x="250" y="150" width="200" height="380" rx="8" fill="#FFFFFF"/>
+  <circle cx="350" cy="565" r="14" fill="#2B2B2B"/>
+  <!-- notification card inside screen -->
+  <rect x="265" y="185" width="170" height="70" rx="12" fill="#FFD400"/>
+  <rect x="280" y="200" width="80" height="10" rx="5" fill="#1A1A1A"/>
+  <rect x="280" y="218" width="120" height="8" rx="4" fill="#2B2B2B" opacity="0.7"/>
+  <rect x="280" y="232" width="90" height="8" rx="4" fill="#2B2B2B" opacity="0.5"/>
+  <!-- route lines under it -->
+  <rect x="265" y="275" width="170" height="14" rx="7" fill="#F0F0F0"/>
+  <rect x="265" y="300" width="130" height="14" rx="7" fill="#F0F0F0"/>
+  <rect x="265" y="325" width="150" height="14" rx="7" fill="#F0F0F0"/>
+  <!-- bell -->
+  <g transform="translate(455,95)">
+    <circle cx="40" cy="40" r="40" fill="#1A1A1A"/>
+    <path d="M40 18c-11 0-18 9-18 20v10l-7 10h50l-7-10V38c0-11-7-20-18-20z" fill="#FFD400"/>
+    <circle cx="40" cy="62" r="6" fill="#FFD400"/>
+  </g>
+  <!-- map pin accents -->
+  <g transform="translate(120,420)">
+    <path d="M24 0C11 0 0 11 0 24c0 19 24 42 24 42s24-23 24-42C48 11 37 0 24 0z" fill="#1A1A1A"/>
+    <circle cx="24" cy="24" r="10" fill="#FFD400"/>
+  </g>
+  <g transform="translate(540,440)">
+    <path d="M20 0C9 0 0 9 0 20c0 16 20 35 20 35s20-19 20-35C40 9 31 0 20 0z" fill="#2B2B2B"/>
+    <circle cx="20" cy="20" r="8" fill="#FFD400"/>
+  </g>
+</svg>

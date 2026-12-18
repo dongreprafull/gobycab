@@ -16,7 +16,7 @@ if (!$page) {
 <head>
     <meta charset="UTF-8">
     <title><?= h($page['title']) ?> - GoByCab</title>
-    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/style.css"><link rel="icon" href="/assets/images/favicon.ico"><link rel="icon" type="image/png" href="/assets/images/favicon-32.png"><link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
 </head>
 <body>
 <?php include __DIR__ . '/_nav.php'; ?>
