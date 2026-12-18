@@ -61,7 +61,6 @@ import com.gobycab.app.ui.theme.GbcYellow
 private object Routes {
     const val SPLASH = "splash"
     const val ONBOARDING = "onboarding"
-    const val ROLE = "role"
     const val LOGIN = "login/{role}"
     const val COMPLETE_PROFILE = "complete_profile/{role}"
     const val MAIN = "main"
@@ -100,14 +99,10 @@ fun GoByCabNavHost(session: Session) {
         }
         composable(Routes.ONBOARDING) {
             OnboardingScreen(onNext = {
-                navController.navigate(Routes.ROLE) { popUpTo(Routes.ONBOARDING) { inclusive = true } }
+                // Role selection screen removed -- everyone signs up as a passenger by
+                // default and can list a vehicle any time later from Profile > Manage Vehicles.
+                navController.navigate("login/passenger") { popUpTo(Routes.ONBOARDING) { inclusive = true } }
             })
-        }
-        composable(Routes.ROLE) {
-            RoleScreen(
-                onPassenger = { navController.navigate("login/passenger") },
-                onOperator = { navController.navigate("login/operator") },
-            )
         }
         composable(Routes.LOGIN, arguments = listOf(navArgument("role") { type = NavType.StringType; defaultValue = "passenger" })) { entry ->
             val role = entry.arguments?.getString("role") ?: "passenger"
