@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.app.Activity
+import androidx.activity.ComponentActivity
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -156,6 +157,7 @@ private fun RoleCard(title: String, subtitle: String, icon: androidx.compose.ui.
 fun LoginScreen(session: Session, onLoggedIn: (needsProfile: Boolean) -> Unit) {
     val context = LocalContext.current
     val activity = context as? Activity
+    val componentActivity = context as? ComponentActivity
     val api = remember { ApiClient.get(context, session) }
     val scope = rememberCoroutineScope()
     val credentialManager = remember { CredentialManager.create(context) }
@@ -205,7 +207,7 @@ fun LoginScreen(session: Session, onLoggedIn: (needsProfile: Boolean) -> Unit) {
     }
 
     fun signInWithFacebook() {
-        if (activity == null) return
+        if (componentActivity == null) return
         error = null
         loading = true
         val callbackManager: CallbackManager = FacebookAuthManager.callbackManager
@@ -221,7 +223,7 @@ fun LoginScreen(session: Session, onLoggedIn: (needsProfile: Boolean) -> Unit) {
             override fun onCancel() { loading = false }
             override fun onError(error2: FacebookException) { loading = false; error = "Facebook sign-in failed." }
         })
-        LoginManager.getInstance().logIn(activity, callbackManager, listOf("email", "public_profile"))
+        LoginManager.getInstance().logIn(componentActivity, callbackManager, listOf("email", "public_profile"))
     }
 
     Box(modifier = Modifier.fillMaxSize().background(GbcBg).padding(24.dp), contentAlignment = Alignment.Center) {
