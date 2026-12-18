@@ -11,6 +11,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'restore') {
         $pdo->prepare('UPDATE users SET is_suspended = 0 WHERE id = ?')->execute([$userId]);
         logAdminAction((int) $admin['id'], 'restore_user', 'user', $userId);
+    } elseif ($action === 'update_profile') {
+        $name = trim($_POST['name'] ?? '');
+        $mobile = trim($_POST['mobile'] ?? '') ?: null;
+        $email = trim($_POST['email'] ?? '') ?: null;
+        $canPost = isset($_POST['can_post_rides']) ? 1 : 0;
+        $pdo->prepare('UPDATE users SET name = ?, mobile = ?, email = ?, can_post_rides = ? WHERE id = ?')
+            ->execute([$name, $mobile, $email, $canPost, $userId]);
+        logAdminAction((int) $admin['id'], 'edit_user_profile', 'user', $userId);
+        redirect('/admin/passengers.php?view=' . $userId);
+    } elseif ($action === 'delete_user') {
+        $result = adminDeleteUser($pdo, $userId);
+        logAdminAction((int) $admin['id'], 'delete_user', 'user', $userId, $result['ok'] ? null : $result['reason']);
+        if (!$result['ok']) {
+            $_SESSION['admin_flash_error'] = $result['reason'];
+            redirect('/admin/passengers.php?view=' . $userId);
+        }
     }
     redirect('/admin/passengers.php' . (isset($_GET['q']) ? '?q=' . urlencode($_GET['q']) : ''));
 }
@@ -57,12 +73,16 @@ adminTop('Passenger Management', 'passengers');
     <button type="submit">Search</button>
 </form>
 
-<?php if ($viewUser): ?>
-    <div class="card" style="max-width:100%;margin:0 0 20px;">
-        <h3>Profile: <?= h($viewUser['name'] ?: '(no name)') ?> — <?= h($viewUser['mobile']) ?></h3>
-        <p class="muted">Email: <?= h($viewUser['email'] ?: '-') ?> · Joined: <?= h($viewUser['created_at']) ?> ·
-        Status: <?= $viewUser['is_suspended'] ? '<span class="pill pill-suspended">Suspended</span>' : '<span class="pill pill-approved">Active</span>' ?></p>
+<?php if (!empty($_SESSION['admin_flash_error'])): ?>
+    <div class="card" style="max-width:100%;margin:0 0 16px;border-color:#c0392b;">
+        <p style="color:#c0392b;margin:0;"><?= h($_SESSION['admin_flash_error']) ?></p>
+    </div>
+    <?php unset($_SESSION['admin_flash_error']); ?>
+<?php endif; ?>
 
+<?php if ($viewUser): ?>
+    <?php adminUserProfileBlock($viewUser, '/admin/passengers.php'); ?>
+    <div class="card" style="max-width:100%;margin:0 0 20px;">
         <h4>Bookings</h4>
         <?php if (!$viewBookings): ?><p class="muted">Koi booking nahi.</p><?php endif; ?>
         <table class="admin-table"><tbody>
@@ -92,13 +112,13 @@ adminTop('Passenger Management', 'passengers');
 <?php foreach ($users as $u): ?>
     <tr>
         <td><?= h($u['name'] ?: '(no name)') ?></td>
-        <td><?= h($u['mobile']) ?></td>
+        <td><?= h($u['mobile'] ?: '—') ?></td>
         <td><?= (int) $u['booking_count'] ?></td>
         <td><?= (int) $u['vehicle_count'] ?></td>
-        <td><?= h(substr($u['created_at'], 0, 10)) ?></td>
+        <td><?= h(substr((string) $u['created_at'], 0, 10)) ?></td>
         <td><?= $u['is_suspended'] ? '<span class="pill pill-suspended">Suspended</span>' : '<span class="pill pill-approved">Active</span>' ?></td>
         <td>
-            <a href="/admin/passengers.php?view=<?= $u['id'] ?>">View</a> &middot;
+            <a href="/admin/passengers.php?view=<?= $u['id'] ?>">View / Edit</a> &middot;
             <form method="post" class="inline-form">
                 <input type="hidden" name="user_id" value="<?= $u['id'] ?>">
                 <?php if ($u['is_suspended']): ?>
@@ -106,6 +126,11 @@ adminTop('Passenger Management', 'passengers');
                 <?php else: ?>
                     <button name="action" value="suspend">Suspend</button>
                 <?php endif; ?>
+            </form>
+            &middot;
+            <form method="post" class="inline-form" onsubmit="return confirm('Permanently delete this account? This cannot be undone.');">
+                <input type="hidden" name="user_id" value="<?= $u['id'] ?>">
+                <button name="action" value="delete_user">Delete</button>
             </form>
         </td>
     </tr>

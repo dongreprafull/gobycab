@@ -229,6 +229,60 @@ function logAdminAction(int $adminId, string $action, string $targetType, ?int $
 }
 
 /**
+ * Deletes a passenger/operator account from the admin panel (passengers.php,
+ * operators.php). Refuses when the user has real transaction history
+ * (vehicles, rides, bookings, cancellations, dues) -- those tables have a
+ * hard FOREIGN KEY on users.id with no CASCADE, so deleting would either
+ * fail outright or silently destroy ride/booking records other people
+ * still reference. In that case, suspending the account is the admin's
+ * only option. When there's no such history, this also clears out rows in
+ * tables that reference the user WITHOUT a formal FK constraint (chat
+ * messages, push tokens, reviews, support tickets, etc.) so no orphaned
+ * rows are left pointing at a deleted user id.
+ */
+function adminDeleteUser(PDO $pdo, int $userId): array {
+    $blockers = [];
+    foreach ([
+        'vehicles' => 'SELECT COUNT(*) FROM vehicles WHERE user_id = ?',
+        'rides posted as a driver' => 'SELECT COUNT(*) FROM rides WHERE driver_id = ?',
+        'bookings as a passenger' => 'SELECT COUNT(*) FROM bookings WHERE passenger_id = ?',
+        'cancellation records' => 'SELECT COUNT(*) FROM cancellations WHERE user_id = ?',
+        'due charges' => 'SELECT COUNT(*) FROM dues WHERE user_id = ?',
+    ] as $label => $sql) {
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([$userId]);
+        if ((int) $stmt->fetchColumn() > 0) {
+            $blockers[] = $label;
+        }
+    }
+    if ($blockers) {
+        return [
+            'ok' => false,
+            'reason' => 'Cannot delete: this account has ' . implode(', ', $blockers)
+                . ' on record. Deleting would break that history for other users. Suspend the account instead.',
+        ];
+    }
+
+    ensureChatTables();
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('DELETE FROM chat_messages WHERE sender_id = ?')->execute([$userId]);
+        $pdo->prepare('DELETE FROM chat_reads WHERE user_id = ?')->execute([$userId]);
+        $pdo->prepare('DELETE FROM push_tokens WHERE user_id = ?')->execute([$userId]);
+        $pdo->prepare('DELETE FROM reviews WHERE from_user_id = ? OR to_user_id = ?')->execute([$userId, $userId]);
+        $pdo->prepare('DELETE FROM support_tickets WHERE user_id = ?')->execute([$userId]);
+        $pdo->prepare('UPDATE misuse_reports SET matched_user_id = NULL WHERE matched_user_id = ?')->execute([$userId]);
+        $pdo->prepare('UPDATE phone_share SET requested_by = NULL WHERE requested_by = ?')->execute([$userId]);
+        $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$userId]);
+        $pdo->commit();
+        return ['ok' => true, 'reason' => ''];
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        return ['ok' => false, 'reason' => 'Delete failed: ' . $e->getMessage()];
+    }
+}
+
+/**
  * Chat + notification tables, shared by the web chat pages (public/chat.php,
  * public/chat_poll.php) and the Android chat API (api/chat/*.php). Safe to call
  * repeatedly -- each statement is CREATE TABLE IF NOT EXISTS.

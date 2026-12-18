@@ -19,6 +19,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'restore_account') {
         $pdo->prepare('UPDATE users SET is_suspended = 0 WHERE id = ?')->execute([$userId]);
         logAdminAction((int) $admin['id'], 'restore_operator_account', 'operator', $userId);
+    } elseif ($action === 'update_profile') {
+        $name = trim($_POST['name'] ?? '');
+        $mobile = trim($_POST['mobile'] ?? '') ?: null;
+        $email = trim($_POST['email'] ?? '') ?: null;
+        $canPost = isset($_POST['can_post_rides']) ? 1 : 0;
+        $pdo->prepare('UPDATE users SET name = ?, mobile = ?, email = ?, can_post_rides = ? WHERE id = ?')
+            ->execute([$name, $mobile, $email, $canPost, $userId]);
+        logAdminAction((int) $admin['id'], 'edit_operator_profile', 'operator', $userId);
+        redirect('/admin/operators.php?view=' . $userId);
+    } elseif ($action === 'delete_user') {
+        $result = adminDeleteUser($pdo, $userId);
+        logAdminAction((int) $admin['id'], 'delete_operator', 'operator', $userId, $result['ok'] ? null : $result['reason']);
+        if (!$result['ok']) {
+            $_SESSION['admin_flash_error'] = $result['reason'];
+            redirect('/admin/operators.php?view=' . $userId);
+        }
     }
     redirect('/admin/operators.php' . ($_GET['view'] ?? false ? '?view=' . (int) $_GET['view'] : ''));
 }
@@ -72,11 +88,16 @@ adminTop('Operator Management', 'operators');
     <button type="submit">Search</button>
 </form>
 
-<?php if ($viewOp): ?>
-    <div class="card" style="max-width:100%;margin:0 0 20px;">
-        <h3><?= h($viewOp['name'] ?: '(no name)') ?> — <?= h($viewOp['mobile']) ?>
-            <?= $viewOp['is_suspended'] ? '<span class="pill pill-suspended">Suspended</span>' : '' ?></h3>
+<?php if (!empty($_SESSION['admin_flash_error'])): ?>
+    <div class="card" style="max-width:100%;margin:0 0 16px;border-color:#c0392b;">
+        <p style="color:#c0392b;margin:0;"><?= h($_SESSION['admin_flash_error']) ?></p>
+    </div>
+    <?php unset($_SESSION['admin_flash_error']); ?>
+<?php endif; ?>
 
+<?php if ($viewOp): ?>
+    <?php adminUserProfileBlock($viewOp, '/admin/operators.php'); ?>
+    <div class="card" style="max-width:100%;margin:0 0 20px;">
         <h4>Vehicles</h4>
         <table class="admin-table"><thead><tr><th>Number</th><th>Car name</th><th>Category</th><th>Status</th><th>Docs</th></tr></thead><tbody>
         <?php foreach ($viewVehicles as $v): ?>
@@ -123,13 +144,19 @@ adminTop('Operator Management', 'operators');
 <?php foreach ($operators as $o): ?>
     <tr>
         <td><?= h($o['name'] ?: '(no name)') ?></td>
-        <td><?= h($o['mobile']) ?></td>
+        <td><?= h($o['mobile'] ?: '—') ?></td>
         <td><?= (int) $o['vehicle_count'] ?></td>
         <td><?= (int) $o['approved_count'] ?></td>
         <td><?= (int) $o['pending_count'] ?></td>
         <td><?= (int) $o['suspended_count'] ?></td>
         <td><?= $o['is_suspended'] ? '<span class="pill pill-suspended">Suspended</span>' : '<span class="pill pill-approved">Active</span>' ?></td>
-        <td><a href="/admin/operators.php?view=<?= $o['id'] ?>">View / Verify</a></td>
+        <td>
+            <a href="/admin/operators.php?view=<?= $o['id'] ?>">View / Edit</a> &middot;
+            <form method="post" class="inline-form" onsubmit="return confirm('Permanently delete this account? This cannot be undone.');">
+                <input type="hidden" name="user_id" value="<?= $o['id'] ?>">
+                <button name="action" value="delete_user">Delete</button>
+            </form>
+        </td>
     </tr>
 <?php endforeach; ?>
 </tbody>
