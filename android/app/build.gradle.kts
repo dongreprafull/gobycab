@@ -131,6 +131,11 @@ dependencies {
 
     // Firebase Cloud Messaging -- chat + booking push notifications, including
     // while the app is backgrounded or fully closed.
-    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    // Pinned to a BOM from before Kotlin 2.0 existed (released May 2024), so
+    // none of its Kotlin-compiled artifacts can carry newer stdlib metadata
+    // than this project's Kotlin 1.9.24 compiler can read (a newer BOM pulls
+    // in kotlin-stdlib 2.1.x and fails compileDebugKotlin with "compiled
+    // with an incompatible version of Kotlin").
+    implementation(platform("com.google.firebase:firebase-bom:32.8.1"))
     implementation("com.google.firebase:firebase-messaging")
 }
