@@ -105,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blockedForDues && !$blockedForCan
             <select name="vehicle_id" required>
                 <?php foreach ($vehicles as $v): ?>
                     <option value="<?= $v['id'] ?>">
-                        <?= h($v['vehicle_number']) ?> &mdash; <?= $v['category_seats'] ?>-Seater, <?= $v['ac_type'] === 'AC' ? 'AC' : 'Non-AC' ?>
+                        <?= $v['car_name'] ? h($v['car_name']) . ' &mdash; ' : '' ?><?= h($v['vehicle_number']) ?> &mdash; <?= $v['category_seats'] ?>-Seater, <?= $v['ac_type'] === 'AC' ? 'AC' : 'Non-AC' ?>
                     </option>
                 <?php endforeach; ?>
             </select>

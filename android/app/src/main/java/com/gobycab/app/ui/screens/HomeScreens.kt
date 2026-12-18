@@ -316,7 +316,8 @@ private fun RideCard(ride: Ride, onClick: () -> Unit) {
                 AcBadge(ride.ac_type)
             }
             Spacer(Modifier.height(6.dp))
-            Text("${ride.ride_date} · ${ride.departure_time} · ${ride.category_seats}-Seater", color = GbcMuted, fontSize = 13.sp)
+            val carBit = if (ride.car_name.isNullOrBlank()) "" else "${ride.car_name} · "
+            Text("${ride.ride_date} · ${ride.departure_time} · $carBit${ride.category_seats}-Seater", color = GbcMuted, fontSize = 13.sp)
             Text("${ride.seats_left} seats left · ${ride.driver_name}", color = GbcMuted, fontSize = 13.sp)
             Spacer(Modifier.height(10.dp))
             Box(modifier = Modifier.background(GbcYellow, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
@@ -370,7 +371,8 @@ fun TripDetailsScreen(session: Session, rideId: Int, onBack: () -> Unit, onBookS
             Spacer(Modifier.height(14.dp))
             Row { Text("${r.category_seats}-Seater · ", color = GbcMuted); AcBadge(r.ac_type) }
             Spacer(Modifier.height(10.dp))
-            Text("Vehicle: ${r.vehicle_number}", color = GbcMuted)
+            val vehicleBit = if (r.car_name.isNullOrBlank()) r.vehicle_number else "${r.car_name} (${r.vehicle_number})"
+            Text("Vehicle: $vehicleBit", color = GbcMuted)
             Text("Driver: ${r.driver_name}", color = GbcMuted)
             Spacer(Modifier.height(16.dp))
             Text("₹${"%.2f".format(r.price_per_seat)} / seat", color = GbcTextDark, fontSize = 20.sp, fontWeight = FontWeight.Bold)

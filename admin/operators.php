@@ -78,10 +78,11 @@ adminTop('Operator Management', 'operators');
             <?= $viewOp['is_suspended'] ? '<span class="pill pill-suspended">Suspended</span>' : '' ?></h3>
 
         <h4>Vehicles</h4>
-        <table class="admin-table"><thead><tr><th>Number</th><th>Category</th><th>AC</th><th>Status</th><th>Docs</th></tr></thead><tbody>
+        <table class="admin-table"><thead><tr><th>Number</th><th>Car name</th><th>Category</th><th>AC</th><th>Status</th><th>Docs</th></tr></thead><tbody>
         <?php foreach ($viewVehicles as $v): ?>
             <tr>
                 <td><?= h($v['vehicle_number']) ?></td>
+                <td><?= h($v['car_name'] ?: '—') ?></td>
                 <td><?= $v['category_seats'] ?>-Seater</td>
                 <td><?= h($v['ac_type']) ?></td>
                 <td><span class="pill pill-<?= h($v['status']) ?>"><?= h($v['status']) ?></span></td>

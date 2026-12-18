@@ -74,7 +74,7 @@ adminTop('Vehicle Management', 'vehicles');
     }
 ?>
     <tr>
-        <td><strong><?= h($v['vehicle_number']) ?></strong><br><span class="muted"><?= $v['category_seats'] ?>-Seater · <?= h($v['ac_type']) ?></span></td>
+        <td><strong><?= h($v['vehicle_number']) ?></strong><?php if ($v['car_name']): ?> <span class="muted">(<?= h($v['car_name']) ?>)</span><?php endif; ?><br><span class="muted"><?= $v['category_seats'] ?>-Seater · <?= h($v['ac_type']) ?></span></td>
         <td><?= h($v['name'] ?: '(no name)') ?><br><span class="muted"><?= h($v['mobile']) ?></span></td>
         <td><?= $v['category_seats'] ?>-Seater</td>
         <td><span class="pill pill-<?= h($v['status']) ?>"><?= h($v['status']) ?></span>

@@ -7,7 +7,7 @@ $rideDate = $_GET['ride_date'] ?? '';
 $acOnly = isset($_GET['ac_only']) && $_GET['ac_only'] !== '0' && $_GET['ac_only'] !== 'false';
 $minSeats = max(1, (int) ($_GET['seats'] ?? 1));
 
-$sql = "SELECT r.*, v.vehicle_number, v.category_seats, v.ac_type, u.name AS driver_name,
+$sql = "SELECT r.*, v.vehicle_number, v.car_name, v.category_seats, v.ac_type, u.name AS driver_name,
                (SELECT COUNT(*) FROM ride_seats WHERE ride_id = r.id AND status = 'available') AS seats_left
         FROM rides r
         JOIN vehicles v ON v.id = r.vehicle_id
@@ -34,6 +34,7 @@ $rides = array_map(function ($r) {
         'departure_time' => substr($r['departure_time'], 0, 5),
         'price_per_seat' => (float) $r['price_per_seat'],
         'vehicle_number' => $r['vehicle_number'],
+        'car_name' => $r['car_name'],
         'category_seats' => (int) $r['category_seats'],
         'ac_type' => $r['ac_type'],
         'driver_name' => $r['driver_name'] ?: 'GoByCab user',

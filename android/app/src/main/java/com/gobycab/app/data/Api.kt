@@ -79,6 +79,7 @@ interface GoByCabApi {
     @POST("api/vehicles/add.php")
     suspend fun addVehicle(
         @Part("vehicle_number") vehicleNumber: okhttp3.RequestBody,
+        @Part("car_name") carName: okhttp3.RequestBody,
         @Part("category_seats") categorySeats: okhttp3.RequestBody,
         @Part("ac_type") acType: okhttp3.RequestBody,
         @Part permitDoc: MultipartBody.Part? = null,

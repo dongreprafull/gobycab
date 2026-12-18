@@ -43,6 +43,7 @@ data class Ride(
     val driver_mobile: String? = null,
     val seats_left: Int = 0,
     val status: String? = null,
+    val car_name: String? = null,
 )
 
 data class RideSearchResponse(val ok: Boolean, val rides: List<Ride> = emptyList(), val error: String? = null)
@@ -125,7 +126,7 @@ data class BookingActionRequest(
 )
 data class BookingActionResponse(val ok: Boolean, val status: String? = null, val cancellations_today: Int? = null, val error: String? = null)
 
-data class Vehicle(val id: Int, val vehicle_number: String, val category_seats: Int, val ac_type: String, val status: String)
+data class Vehicle(val id: Int, val vehicle_number: String, val category_seats: Int, val ac_type: String, val status: String, val car_name: String? = null)
 data class MyVehiclesResponse(val ok: Boolean, val vehicles: List<Vehicle> = emptyList(), val error: String? = null)
 data class AddVehicleResponse(val ok: Boolean, val vehicle_id: Int? = null, val error: String? = null)
 

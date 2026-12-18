@@ -66,6 +66,7 @@ fun AddVehicleScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
     val api = remember { ApiClient.get(context, session) }
     val scope = rememberCoroutineScope()
     var vehicleNumber by remember { mutableStateOf("") }
+    var carName by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(4) }
     var acType by remember { mutableStateOf("AC") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -82,6 +83,8 @@ fun AddVehicleScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
             Text("Register your tourist-permit vehicle. You can post rides right away.", color = GbcMuted, fontSize = 13.sp)
             Spacer(Modifier.height(16.dp))
             OutlinedTextField(value = vehicleNumber, onValueChange = { vehicleNumber = it.uppercase() }, label = { Text("Vehicle number") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(value = carName, onValueChange = { if (it.length <= 60) carName = it }, label = { Text("Car name (e.g. Maruti Suzuki Ertiga)") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
             Text("Car category", color = GbcMuted, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
@@ -102,10 +105,14 @@ fun AddVehicleScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
                     error = "Vehicle number is required."
                     return@PrimaryButton
                 }
+                if (carName.isBlank()) {
+                    error = "Car name is required."
+                    return@PrimaryButton
+                }
                 loading = true
                 scope.launch {
                     val result = safeApiCall {
-                        api.addVehicle(textPart(vehicleNumber), textPart(category.toString()), textPart(acType))
+                        api.addVehicle(textPart(vehicleNumber), textPart(carName), textPart(category.toString()), textPart(acType))
                     }
                     loading = false
                     result.onSuccess { onDone() }.onFailure { error = it.message }
@@ -291,7 +298,10 @@ fun AddTripScreen(session: Session, onBack: () -> Unit, onPosted: () -> Unit, on
             }
             Text("Vehicle", color = GbcMuted, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
-                vehicles.forEach { v -> ChoiceChip(v.vehicle_number, selectedVehicle?.id == v.id) { selectedVehicle = v } }
+                vehicles.forEach { v ->
+                    val label = if (v.car_name.isNullOrBlank()) v.vehicle_number else "${v.car_name} (${v.vehicle_number})"
+                    ChoiceChip(label, selectedVehicle?.id == v.id) { selectedVehicle = v }
+                }
             }
             selectedVehicle?.let { v ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
@@ -379,7 +389,7 @@ fun EditTripScreen(session: Session, rideId: Int, onBack: () -> Unit, onSaved: (
                 rideDate = r.ride_date
                 departureTime = r.departure_time
                 price = "%.0f".format(r.price_per_seat)
-                vehicleLabel = r.vehicle_number
+                vehicleLabel = if (r.car_name.isNullOrBlank()) r.vehicle_number else "${r.car_name} (${r.vehicle_number})"
                 acType = r.ac_type
             }
             loaded = true

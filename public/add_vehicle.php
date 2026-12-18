@@ -9,10 +9,13 @@ $docsRequired = vehicleVerificationEnabled();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrfVerify();
     $vehicleNumber = strtoupper(trim($_POST['vehicle_number'] ?? ''));
+    $carName = trim($_POST['car_name'] ?? '');
     $category = (int) ($_POST['category_seats'] ?? 0);
     $acType = $_POST['ac_type'] ?? '';
 
-    if (!in_array($category, [4, 6, 7, 8], true)) {
+    if ($carName === '' || mb_strlen($carName) > 60) {
+        $error = 'Please enter the car name (e.g. Maruti Suzuki Ertiga), max 60 characters.';
+    } elseif (!in_array($category, [4, 6, 7, 8], true)) {
         $error = 'Valid car category chuno (4/6/7/8 seater).';
     } elseif (!in_array($acType, ['AC', 'NON_AC'], true)) {
         $error = 'AC ya Non-AC chuno.';
@@ -44,11 +47,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($error === '') {
             $status = $docsRequired ? 'pending' : 'approved';
             $stmt = $pdo->prepare(
-                'INSERT INTO vehicles (user_id, vehicle_number, category_seats, ac_type, permit_doc_path, rc_doc_path, dl_doc_path, vehicle_photo_path, status, reviewed_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ' . ($docsRequired ? 'NULL' : 'NOW()') . ')'
+                'INSERT INTO vehicles (user_id, vehicle_number, car_name, category_seats, ac_type, permit_doc_path, rc_doc_path, dl_doc_path, vehicle_photo_path, status, reviewed_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ' . ($docsRequired ? 'NULL' : 'NOW()') . ')'
             );
             $stmt->execute([
-                currentUserId(), $vehicleNumber, $category, $acType,
+                currentUserId(), $vehicleNumber, $carName, $category, $acType,
                 $saved['permit_doc'], $saved['rc_doc'], $saved['dl_doc'], $saved['vehicle_photo'], $status,
             ]);
 
@@ -77,6 +80,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?= csrfField() ?>
         <label>Vehicle number</label>
         <input type="text" name="vehicle_number" placeholder="MH20AB1234" required>
+
+        <label>Car name</label>
+        <input type="text" name="car_name" placeholder="e.g. Maruti Suzuki Ertiga" maxlength="60" required>
 
         <label>Car category</label>
         <select name="category_seats" required>

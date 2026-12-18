@@ -29,7 +29,7 @@ $q = trim($_GET['q'] ?? '');
 $status = $_GET['status'] ?? '';
 $viewRide = (int) ($_GET['view'] ?? 0);
 
-$sql = "SELECT r.*, u.name AS driver_name, u.mobile AS driver_mobile, v.vehicle_number,
+$sql = "SELECT r.*, u.name AS driver_name, u.mobile AS driver_mobile, v.vehicle_number, v.car_name,
         (SELECT COUNT(*) FROM bookings b WHERE b.ride_id = r.id AND b.status NOT IN ('rejected','cancelled')) AS booking_count
         FROM rides r JOIN users u ON u.id = r.driver_id JOIN vehicles v ON v.id = r.vehicle_id WHERE 1=1";
 $params = [];
@@ -88,7 +88,7 @@ adminTop('Trip Management', 'trips');
     <tr>
         <td><?= h($t['from_city']) ?> → <?= h($t['to_city']) ?><?= $t['via_stops'] ? '<br><span class="muted">via ' . h($t['via_stops']) . '</span>' : '' ?></td>
         <td><?= h($t['driver_name'] ?: '(no name)') ?><br><span class="muted"><?= h($t['driver_mobile']) ?></span></td>
-        <td><?= h($t['vehicle_number']) ?></td>
+        <td><?= h($t['vehicle_number']) ?><?= $t['car_name'] ? '<br><span class="muted">' . h($t['car_name']) . '</span>' : '' ?></td>
         <td><?= h($t['ride_date']) ?> <?= h(substr($t['departure_time'], 0, 5)) ?></td>
         <td>
             <form method="post" class="inline-form">

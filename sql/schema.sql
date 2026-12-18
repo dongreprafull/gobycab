@@ -35,6 +35,7 @@ CREATE TABLE vehicles (
     id                  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     user_id             INT UNSIGNED NOT NULL,
     vehicle_number      VARCHAR(20) NOT NULL,
+    car_name            VARCHAR(60) NULL,               -- e.g. "Maruti Suzuki Ertiga"
     category_seats      TINYINT UNSIGNED NOT NULL,     -- 4, 6, 7, or 8
     ac_type             ENUM('AC','NON_AC') NOT NULL,
     permit_doc_path     VARCHAR(255) NOT NULL,          -- tourist permit certificate (RTO)
@@ -358,3 +359,9 @@ CREATE TABLE IF NOT EXISTS rate_limits (
 INSERT INTO settings (setting_key, setting_value) VALUES
     ('vehicle_verification_enabled', '0')
     ON DUPLICATE KEY UPDATE setting_key = setting_key;
+
+-- Dec 2026: vehicles.car_name (driver-entered car model name, e.g. "Maruti
+-- Suzuki Ertiga"), picked at the same time as the category/seats. See
+-- sql/migration_2026_12_car_name.sql for the idempotent ALTER applied to
+-- any already-live database (this CREATE TABLE above already has it for a
+-- fresh install).

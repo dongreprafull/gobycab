@@ -10,7 +10,7 @@ $isSearch = $fromCity !== '' || $toCity !== '' || $rideDate !== '';
 
 $rides = [];
 if ($isSearch) {
-    $sql = "SELECT r.*, v.vehicle_number, v.category_seats, v.ac_type, u.name AS driver_name,
+    $sql = "SELECT r.*, v.vehicle_number, v.car_name, v.category_seats, v.ac_type, u.name AS driver_name,
                    (SELECT COUNT(*) FROM ride_seats WHERE ride_id = r.id AND status = 'available') AS seats_left
             FROM rides r
             JOIN vehicles v ON v.id = r.vehicle_id
@@ -99,6 +99,7 @@ if (!$popularRoutes) {
         <div class="ride-route"><?= h($ride['from_city']) ?> &rarr; <?= h($ride['to_city']) ?></div>
         <div class="ride-meta">
             <?= h($ride['ride_date']) ?> at <?= h(substr($ride['departure_time'], 0, 5)) ?>
+            <?php if ($ride['car_name']): ?>&middot; <?= h($ride['car_name']) ?><?php endif; ?>
             &middot; <?= $ride['category_seats'] ?>-Seater
             &middot; <span class="badge <?= $ride['ac_type'] === 'AC' ? 'badge-ac' : 'badge-nonac' ?>">
                 <?= $ride['ac_type'] === 'AC' ? 'AC' : 'Non-AC' ?>
