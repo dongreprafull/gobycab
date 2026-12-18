@@ -18,22 +18,26 @@ $dueAmount = pendingDueAmount($userId);
 // Gate 3: 2 cancellations today => blocked for today
 $blockedForCancellations = isBlockedForCancellationsToday($userId);
 
+// Captured here (not just inside the POST branch) so a failed submit can
+// re-show exactly what the driver typed instead of resetting the form.
+$vehicleId = (int) ($_POST['vehicle_id'] ?? 0);
+$fromCity = trim($_POST['from_city'] ?? '');
+$toCity = trim($_POST['to_city'] ?? '');
+$viaStops = trim($_POST['via_stops'] ?? '');
+$rideDate = $_POST['ride_date'] ?? '';
+$departureTime = $_POST['departure_time'] ?? '';
+$priceInput = $_POST['price_per_seat'] ?? '';
+$price = (float) $priceInput;
+$seatsInput = $_POST['seats_offered'] ?? '';
+$seatsOffered = (int) $seatsInput;
+$acType = $_POST['ac_type'] ?? '';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blockedForDues && !$blockedForCancellations && $vehicles) {
     csrfVerify();
-    $vehicleId = (int) $_POST['vehicle_id'];
     $vehicle = null;
     foreach ($vehicles as $v) {
         if ((int) $v['id'] === $vehicleId) { $vehicle = $v; break; }
     }
-
-    $fromCity = trim($_POST['from_city'] ?? '');
-    $toCity = trim($_POST['to_city'] ?? '');
-    $viaStops = trim($_POST['via_stops'] ?? '');
-    $rideDate = $_POST['ride_date'] ?? '';
-    $departureTime = $_POST['departure_time'] ?? '';
-    $price = (float) ($_POST['price_per_seat'] ?? 0);
-    $seatsOffered = (int) ($_POST['seats_offered'] ?? 0);
-    $acType = $_POST['ac_type'] ?? '';
 
     $maxBookable = $vehicle ? categoryBookableSeats((int) $vehicle['category_seats']) : 0;
 
@@ -107,7 +111,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blockedForDues && !$blockedForCan
             <label>Vehicle</label>
             <select name="vehicle_id" required>
                 <?php foreach ($vehicles as $v): ?>
-                    <option value="<?= $v['id'] ?>">
+                    <option value="<?= $v['id'] ?>" <?= $vehicleId === (int) $v['id'] ? 'selected' : '' ?>>
                         <?= $v['car_name'] ? h($v['car_name']) . ' &mdash; ' : '' ?><?= h($v['vehicle_number']) ?> &mdash; <?= $v['category_seats'] ?>-Seater
                     </option>
                 <?php endforeach; ?>
@@ -116,24 +120,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blockedForDues && !$blockedForCan
             <label>AC / Non-AC</label>
             <select name="ac_type" required>
                 <option value="">-- select --</option>
-                <option value="AC">AC</option>
-                <option value="NON_AC">Non-AC</option>
+                <option value="AC" <?= $acType === 'AC' ? 'selected' : '' ?>>AC</option>
+                <option value="NON_AC" <?= $acType === 'NON_AC' ? 'selected' : '' ?>>Non-AC</option>
             </select>
 
             <label>From city</label>
-            <input type="text" name="from_city" required>
+            <input type="text" name="from_city" value="<?= h($fromCity) ?>" required>
             <label>To city</label>
-            <input type="text" name="to_city" required>
+            <input type="text" name="to_city" value="<?= h($toCity) ?>" required>
             <label>Via stops (optional)</label>
-            <input type="text" name="via_stops">
+            <input type="text" name="via_stops" value="<?= h($viaStops) ?>">
             <label>Date</label>
-            <input type="date" name="ride_date" required>
+            <input type="date" name="ride_date" value="<?= h($rideDate) ?>" required>
             <label>Departure time</label>
-            <input type="time" name="departure_time" required>
+            <input type="time" name="departure_time" value="<?= h($departureTime) ?>" required>
             <label>Price per seat (&#8377;)</label>
-            <input type="number" step="0.01" name="price_per_seat" required>
+            <input type="number" step="0.01" name="price_per_seat" value="<?= h((string) $priceInput) ?>" required>
             <label>Seats offering</label>
-            <input type="number" name="seats_offered" min="1" required>
+            <input type="number" name="seats_offered" min="1" value="<?= h((string) $seatsInput) ?>" required>
 
             <button type="submit">Post Ride</button>
         </form>

@@ -131,16 +131,33 @@ adminTop('Settings', 'settings');
     </form>
 
 <?php elseif ($tab === 'categories'): ?>
-    <p class="muted">Seen by drivers as "Car category" when they register or edit a vehicle. Adding, editing or disabling a category here reflects on the website and app immediately -- no deploy needed.</p>
+    <p class="muted">Seen by drivers as "Car category" when they register or edit a vehicle. Adding, editing or disabling a category here reflects on the website and app immediately -- no deploy needed.
+        <strong>Seats must match the actual seat count the Label says</strong> -- a vehicle's seat badge everywhere (profile, Post Ride, etc.) is just this Seats number, so e.g. a "7-Seater" label needs Seats = 7, not 6.</p>
     <?php $editingCat = null; foreach ($categories as $c) { if ((int) $c['id'] === (int) ($_GET['edit'] ?? 0)) { $editingCat = $c; break; } } ?>
-    <form method="post" class="admin-filters">
+    <form method="post" class="admin-filters" id="catForm">
         <input type="hidden" name="do" value="<?= $editingCat ? 'edit_category' : 'add_category' ?>">
         <?php if ($editingCat): ?><input type="hidden" name="id" value="<?= $editingCat['id'] ?>"><?php endif; ?>
-        <input type="number" name="seats" placeholder="Seats" required style="width:80px;" value="<?= $editingCat ? h((string) $editingCat['seats']) : '' ?>">
-        <input type="text" name="label" placeholder="Label (e.g. 7-Seater)" required style="width:160px;" value="<?= $editingCat ? h($editingCat['label']) : '' ?>">
+        <input type="number" name="seats" id="catSeats" placeholder="Seats" required style="width:80px;" value="<?= $editingCat ? h((string) $editingCat['seats']) : '' ?>">
+        <input type="text" name="label" id="catLabel" placeholder="Label (e.g. 7-Seater)" required style="width:160px;" value="<?= $editingCat ? h($editingCat['label']) : '' ?>">
         <button type="submit"><?= $editingCat ? 'Save Changes' : 'Add Category' ?></button>
         <?php if ($editingCat): ?><a href="/admin/settings.php?tab=categories">Cancel</a><?php endif; ?>
     </form>
+    <script>
+    // Keep Label in sync with Seats while it still looks auto-generated
+    // ("7-Seater" / "7 Seater"), so the common case can't drift apart like
+    // it did before -- a custom label the admin typed is left alone.
+    (function () {
+        var seats = document.getElementById('catSeats');
+        var label = document.getElementById('catLabel');
+        if (!seats || !label) return;
+        function looksAuto(v) { return /^\d+[\s-]Seater$/.test(v.trim()); }
+        seats.addEventListener('input', function () {
+            if (label.value.trim() === '' || looksAuto(label.value)) {
+                label.value = seats.value ? seats.value + '-Seater' : '';
+            }
+        });
+    })();
+    </script>
     <table class="admin-table"><thead><tr><th>Seats</th><th>Label</th><th>Status</th><th></th></tr></thead><tbody>
     <?php foreach ($categories as $c): ?>
         <tr><td><?= $c['seats'] ?></td><td><?= h($c['label']) ?></td>

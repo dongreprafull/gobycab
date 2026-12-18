@@ -19,21 +19,29 @@ $hasBookings = (int) $countStmt->fetch()['c'] > 0;
 $error = '';
 $success = '';
 $canEdit = $ride['status'] === 'live' && !$hasBookings;
+$isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+// Prefill from whatever the driver just typed (so a failed save doesn't wipe
+// their edits back to the old saved values) -- fall back to the saved ride
+// on a plain GET load.
+$fromCity = $isPost ? trim($_POST['from_city'] ?? '') : $ride['from_city'];
+$toCity = $isPost ? trim($_POST['to_city'] ?? '') : $ride['to_city'];
+$viaStops = $isPost ? trim($_POST['via_stops'] ?? '') : ($ride['via_stops'] ?? '');
+$rideDate = $isPost ? ($_POST['ride_date'] ?? '') : $ride['ride_date'];
+$departureTime = $isPost ? ($_POST['departure_time'] ?? '') : substr($ride['departure_time'], 0, 5);
+$priceInput = $isPost ? ($_POST['price_per_seat'] ?? '') : $ride['price_per_seat'];
+$acType = $isPost ? ($_POST['ac_type'] ?? '') : $ride['ac_type'];
+
+if ($isPost) {
     csrfVerify();
     if ($ride['status'] !== 'live') {
         $error = 'Only an active ride can be edited.';
     } elseif ($hasBookings) {
         $error = 'This ride already has passenger bookings, so the route, date, or time cannot be changed. Cancel this ride and post a new one instead.';
     } else {
-        $fromCity = resolveCityToken(trim($_POST['from_city'] ?? ''));
-        $toCity = resolveCityToken(trim($_POST['to_city'] ?? ''));
-        $viaStops = trim($_POST['via_stops'] ?? '');
-        $rideDate = $_POST['ride_date'] ?? '';
-        $departureTime = $_POST['departure_time'] ?? '';
-        $price = (float) ($_POST['price_per_seat'] ?? 0);
-        $acType = $_POST['ac_type'] ?? '';
+        $fromCityResolved = resolveCityToken($fromCity);
+        $toCityResolved = resolveCityToken($toCity);
+        $price = (float) $priceInput;
 
         if ($fromCity === '' || $toCity === '' || $rideDate === '' || $departureTime === '') {
             $error = 'Please fill in all route details.';
@@ -44,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $pdo->prepare(
                 'UPDATE rides SET from_city = ?, to_city = ?, via_stops = ?, ride_date = ?, departure_time = ?, price_per_seat = ?, ac_type = ? WHERE id = ?'
-            )->execute([$fromCity, $toCity, $viaStops ?: null, $rideDate, $departureTime, $price, $acType, $rideId]);
+            )->execute([$fromCityResolved, $toCityResolved, $viaStops ?: null, $rideDate, $departureTime, $price, $acType, $rideId]);
 
             redirect('/public/my_bookings.php?edited=1');
         }
@@ -82,22 +90,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <label>AC / Non-AC</label>
             <select name="ac_type" required>
-                <option value="AC" <?= $ride['ac_type'] === 'AC' ? 'selected' : '' ?>>AC</option>
-                <option value="NON_AC" <?= $ride['ac_type'] === 'NON_AC' ? 'selected' : '' ?>>Non-AC</option>
+                <option value="AC" <?= $acType === 'AC' ? 'selected' : '' ?>>AC</option>
+                <option value="NON_AC" <?= $acType === 'NON_AC' ? 'selected' : '' ?>>Non-AC</option>
             </select>
 
             <label>From city</label>
-            <input type="text" name="from_city" value="<?= h($ride['from_city']) ?>" required>
+            <input type="text" name="from_city" value="<?= h($fromCity) ?>" required>
             <label>To city</label>
-            <input type="text" name="to_city" value="<?= h($ride['to_city']) ?>" required>
+            <input type="text" name="to_city" value="<?= h($toCity) ?>" required>
             <label>Via stops (optional)</label>
-            <input type="text" name="via_stops" value="<?= h($ride['via_stops'] ?? '') ?>">
+            <input type="text" name="via_stops" value="<?= h($viaStops) ?>">
             <label>Date</label>
-            <input type="date" name="ride_date" value="<?= h($ride['ride_date']) ?>" required>
+            <input type="date" name="ride_date" value="<?= h($rideDate) ?>" required>
             <label>Departure time</label>
-            <input type="time" name="departure_time" value="<?= h(substr($ride['departure_time'], 0, 5)) ?>" required>
+            <input type="time" name="departure_time" value="<?= h($departureTime) ?>" required>
             <label>Price per seat (&#8377;)</label>
-            <input type="number" step="0.01" name="price_per_seat" value="<?= h($ride['price_per_seat']) ?>" required>
+            <input type="number" step="0.01" name="price_per_seat" value="<?= h((string) $priceInput) ?>" required>
 
             <button type="submit">Save Changes</button>
         </form>
