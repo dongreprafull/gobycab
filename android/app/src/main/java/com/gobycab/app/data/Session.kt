@@ -23,6 +23,7 @@ class Session(private val context: Context) {
         val SEARCH_HISTORY = stringPreferencesKey("search_history")
         val SEEN_CHAT = stringPreferencesKey("seen_chat") // "bookingId~lastAt;..."
         val SEEN_BOOKING_STATUS = stringPreferencesKey("seen_booking_status") // "bookingId~status;..."
+        val REGISTERED_FCM_TOKEN = stringPreferencesKey("registered_fcm_token")
     }
 
     val tokenFlow: Flow<String?> = context.dataStore.data.map { it[Keys.TOKEN] }
@@ -119,4 +120,11 @@ class Session(private val context: Context) {
     }
 
     suspend fun currentToken(): String? = tokenFlow.first()
+
+    /** The FCM token we last successfully registered with the backend, or null if none yet. */
+    suspend fun lastRegisteredFcmToken(): String? = context.dataStore.data.first()[Keys.REGISTERED_FCM_TOKEN]
+
+    suspend fun rememberRegisteredFcmToken(token: String) {
+        context.dataStore.edit { it[Keys.REGISTERED_FCM_TOKEN] = token }
+    }
 }

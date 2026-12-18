@@ -1,5 +1,6 @@
 package com.gobycab.app.ui.nav
 
+import kotlinx.coroutines.tasks.await
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
@@ -288,6 +289,18 @@ private fun MainShell(session: Session, rootNav: NavHostController) {
         }
         com.gobycab.app.notify.GbcNotifications.ensureChannel(context)
         val api = com.gobycab.app.data.ApiClient.get(context, session)
+
+        // Register this device's FCM token with our backend (once per token) so the server
+        // can push chat/booking notifications even when the app isn't running. Safe to run
+        // every app start: it's a no-op once the current token is already registered.
+        runCatching {
+            val fcmToken = com.google.firebase.messaging.FirebaseMessaging.getInstance().token.await()
+            if (session.lastRegisteredFcmToken() != fcmToken) {
+                com.gobycab.app.data.safeApiCall {
+                    api.registerPushToken(com.gobycab.app.data.RegisterPushTokenRequest(fcmToken, "android"))
+                }.onSuccess { session.rememberRegisteredFcmToken(fcmToken) }
+            }
+        }
         while (true) {
             runCatching {
                 com.gobycab.app.data.safeApiCall { api.chatInbox() }.onSuccess { resp ->

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/firebase_config.php';
 
 // Production error handling: never show stack traces / file paths to
 // visitors (set GOBYCAB_DEBUG=1 in your local env to see errors while
@@ -354,10 +355,84 @@ function registerPushToken(int $userId, string $token, string $platform): void {
  * Cloud Messaging. No-ops (does nothing, throws nothing) until FCM is configured --
  * see GOBYCAB_FCM_SERVER_KEY below -- so it's safe to call from chat send paths right now.
  */
+/** Base64url-encodes (no padding, +/- and _/ swapped), as every JWT/JOSE part needs. */
+function base64UrlEncode(string $data): string {
+    return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+}
+
+/**
+ * Exchanges the Firebase service account's private key for a short-lived OAuth2 access
+ * token (FCM's HTTP v1 API needs "Bearer <access token>", not an API/server key). Signs
+ * a JWT with the service account's RSA private key (openssl -- no external library
+ * needed) and trades it in at Google's token endpoint. Cached in the settings table
+ * (shared across requests/workers) until shortly before it expires.
+ */
+function fcmAccessToken(): ?string {
+    $account = fcmServiceAccount();
+    if (!$account || empty($account['private_key']) || empty($account['client_email'])) return null;
+
+    $cached = getSetting('fcm_access_token');
+    $expiresAt = (int) (getSetting('fcm_access_token_expires_at') ?: 0);
+    if ($cached && $expiresAt > time() + 60) {
+        return $cached;
+    }
+
+    $tokenUri = $account['token_uri'] ?? 'https://oauth2.googleapis.com/token';
+    $now = time();
+    $header = base64UrlEncode(json_encode(['alg' => 'RS256', 'typ' => 'JWT']));
+    $claims = base64UrlEncode(json_encode([
+        'iss' => $account['client_email'],
+        'scope' => 'https://www.googleapis.com/auth/firebase.messaging',
+        'aud' => $tokenUri,
+        'iat' => $now,
+        'exp' => $now + 3600,
+    ]));
+    $unsigned = $header . '.' . $claims;
+
+    $signature = '';
+    $signed = openssl_sign($unsigned, $signature, $account['private_key'], OPENSSL_ALGO_SHA256);
+    if (!$signed) return null;
+    $jwt = $unsigned . '.' . base64UrlEncode($signature);
+
+    $ch = curl_init($tokenUri);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/x-www-form-urlencoded'],
+        CURLOPT_POSTFIELDS => http_build_query([
+            'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+            'assertion' => $jwt,
+        ]),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 8,
+    ]);
+    $response = curl_exec($ch);
+    curl_close($ch);
+    $parsed = $response ? json_decode($response, true) : null;
+    if (!is_array($parsed) || empty($parsed['access_token'])) return null;
+
+    setSetting('fcm_access_token', $parsed['access_token']);
+    setSetting('fcm_access_token_expires_at', (string) ($now + (int) ($parsed['expires_in'] ?? 3600)));
+    return $parsed['access_token'];
+}
+
+/**
+ * Sends a push notification to every device $userId has registered, via Firebase Cloud
+ * Messaging's HTTP v1 API. No-ops (does nothing, throws nothing) until a Firebase service
+ * account is configured -- see includes/firebase_config.php -- so it's safe to call from
+ * chat send paths right now, before Firebase is set up.
+ *
+ * Sent as a data-only message (no "notification" key): that way GbcFcmService.onMessageReceived()
+ * on Android always runs and decides how to show it, whether the app is foregrounded,
+ * backgrounded, or fully closed, instead of the system tray building it automatically from
+ * a "notification" payload (which Android skips delivering to our code while backgrounded).
+ */
 function sendPushToUser(int $userId, string $title, string $body, array $data = []): void {
     global $pdo;
-    $serverKey = defined('GOBYCAB_FCM_SERVER_KEY') ? GOBYCAB_FCM_SERVER_KEY : (getenv('GOBYCAB_FCM_SERVER_KEY') ?: '');
-    if ($serverKey === '') return; // Firebase not configured yet -- silently skip.
+    $account = fcmServiceAccount();
+    if (!$account || empty($account['project_id'])) return; // Firebase not configured yet -- silently skip.
+
+    $accessToken = fcmAccessToken();
+    if (!$accessToken) return;
 
     ensureChatTables();
     $stmt = $pdo->prepare('SELECT token FROM push_tokens WHERE user_id = ?');
@@ -365,22 +440,38 @@ function sendPushToUser(int $userId, string $title, string $body, array $data = 
     $tokens = array_column($stmt->fetchAll(), 'token');
     if (!$tokens) return;
 
+    // FCM's "data" payload values must all be strings.
+    $dataPayload = array_map('strval', array_merge(['title' => $title, 'body' => $body], $data));
+    $url = 'https://fcm.googleapis.com/v1/projects/' . $account['project_id'] . '/messages:send';
+
     foreach ($tokens as $token) {
         $payload = json_encode([
-            'to' => $token,
-            'notification' => ['title' => $title, 'body' => $body, 'sound' => 'default'],
-            'data' => $data,
-            'priority' => 'high',
+            'message' => [
+                'token' => $token,
+                'data' => $dataPayload,
+                'android' => ['priority' => 'high'],
+            ],
         ]);
-        $ch = curl_init('https://fcm.googleapis.com/fcm/send');
+        $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_POST => true,
-            CURLOPT_HTTPHEADER => ['Authorization: key=' . $serverKey, 'Content-Type: application/json'],
+            CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $accessToken, 'Content-Type: application/json'],
             CURLOPT_POSTFIELDS => $payload,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => 5,
         ]);
-        curl_exec($ch);
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
+
+        // The device uninstalled the app or the token is otherwise dead -- stop trying it.
+        $errorStatus = null;
+        $parsed = $response ? json_decode($response, true) : null;
+        if (is_array($parsed)) {
+            $errorStatus = $parsed['error']['status'] ?? null;
+        }
+        if ($httpCode === 404 || in_array($errorStatus, ['UNREGISTERED', 'NOT_FOUND', 'INVALID_ARGUMENT'], true)) {
+            $pdo->prepare('DELETE FROM push_tokens WHERE token = ?')->execute([$token]);
+        }
     }
 }

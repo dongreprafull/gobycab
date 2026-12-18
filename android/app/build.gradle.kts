@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -127,4 +128,9 @@ dependencies {
 
     // Facebook Login SDK.
     implementation("com.facebook.android:facebook-login:17.0.1")
+
+    // Firebase Cloud Messaging -- chat + booking push notifications, including
+    // while the app is backgrounded or fully closed.
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    implementation("com.google.firebase:firebase-messaging")
 }

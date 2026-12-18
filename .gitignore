@@ -4,5 +4,6 @@
 !/uploads/reports/.gitkeep
 includes/db.local.php
 includes/oauth.local.php
+includes/firebase.local.php
 .env
 *.log

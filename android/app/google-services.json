@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "587031810177",
+    "project_id": "gobycab-9f375",
+    "storage_bucket": "gobycab-9f375.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:587031810177:android:9311f028d2ad2b4af8bd80",
+        "android_client_info": {
+          "package_name": "com.gobycab.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDj6xYgnpol7qihNWv5RLpQj6qKUplf3C8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
