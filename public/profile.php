@@ -44,7 +44,7 @@ if (($_GET['error'] ?? '') === 'hasrides') {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><title>My Profile - GoByCab</title><link rel="stylesheet" href="/assets/css/style.css"></head>
+<head><meta charset="UTF-8"><title>My Profile - GoByCab</title><link rel="stylesheet" href="/assets/css/style.css"><link rel="icon" href="/assets/images/favicon.ico"><link rel="icon" type="image/png" href="/assets/images/favicon-32.png"><link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png"></head>
 <body>
 <?php include __DIR__ . '/_nav.php'; ?>
 
@@ -85,7 +85,7 @@ if (($_GET['error'] ?? '') === 'hasrides') {
     <?php foreach ($vehicles as $v): ?>
         <div class="ride-card-static">
             <strong><?= $v['car_name'] ? h($v['car_name']) . ' &mdash; ' : '' ?><?= h($v['vehicle_number']) ?></strong>
-            <span class="muted"><?= $v['category_seats'] ?>-Seater &middot; <?= $v['ac_type'] === 'AC' ? 'AC' : 'Non-AC' ?></span>
+            <span class="muted"><?= $v['category_seats'] ?>-Seater</span>
             &middot; <span class="pill pill-<?= h($v['status']) ?>"><?= h($v['status']) ?></span>
             <?php if ($v['status'] === 'rejected' && $v['rejection_reason']): ?>
                 <br><span class="muted">Reason: <?= h($v['rejection_reason']) ?></span>

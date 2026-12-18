@@ -33,6 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blockedForDues && !$blockedForCan
     $departureTime = $_POST['departure_time'] ?? '';
     $price = (float) ($_POST['price_per_seat'] ?? 0);
     $seatsOffered = (int) ($_POST['seats_offered'] ?? 0);
+    $acType = $_POST['ac_type'] ?? '';
 
     $maxBookable = $vehicle ? categoryBookableSeats((int) $vehicle['category_seats']) : 0;
 
@@ -44,14 +45,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blockedForDues && !$blockedForCan
         $error = 'Please enter a valid price per seat.';
     } elseif ($seatsOffered < 1 || $seatsOffered > $maxBookable) {
         $error = "Seats offered must be between 1 and $maxBookable (this category's max bookable seats).";
+    } elseif (!in_array($acType, ['AC', 'NON_AC'], true)) {
+        $error = 'AC ya Non-AC chuno.';
     } else {
         $pdo->beginTransaction();
         try {
             $stmt = $pdo->prepare(
-                'INSERT INTO rides (driver_id, vehicle_id, from_city, to_city, via_stops, ride_date, departure_time, price_per_seat, seats_offered)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO rides (driver_id, vehicle_id, from_city, to_city, via_stops, ride_date, departure_time, price_per_seat, ac_type, seats_offered)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
-            $stmt->execute([$userId, $vehicleId, $fromCity, $toCity, $viaStops ?: null, $rideDate, $departureTime, $price, $seatsOffered]);
+            $stmt->execute([$userId, $vehicleId, $fromCity, $toCity, $viaStops ?: null, $rideDate, $departureTime, $price, $acType, $seatsOffered]);
             $rideId = (int) $pdo->lastInsertId();
 
             $labels = seatLabels($seatsOffered);
@@ -81,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blockedForDues && !$blockedForCan
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><title>Post a Ride - GoByCab</title><link rel="stylesheet" href="/assets/css/style.css"></head>
+<head><meta charset="UTF-8"><title>Post a Ride - GoByCab</title><link rel="stylesheet" href="/assets/css/style.css"><link rel="icon" href="/assets/images/favicon.ico"><link rel="icon" type="image/png" href="/assets/images/favicon-32.png"><link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png"></head>
 <body>
 <?php include __DIR__ . '/_nav.php'; ?>
 <div class="card">
@@ -105,9 +108,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blockedForDues && !$blockedForCan
             <select name="vehicle_id" required>
                 <?php foreach ($vehicles as $v): ?>
                     <option value="<?= $v['id'] ?>">
-                        <?= $v['car_name'] ? h($v['car_name']) . ' &mdash; ' : '' ?><?= h($v['vehicle_number']) ?> &mdash; <?= $v['category_seats'] ?>-Seater, <?= $v['ac_type'] === 'AC' ? 'AC' : 'Non-AC' ?>
+                        <?= $v['car_name'] ? h($v['car_name']) . ' &mdash; ' : '' ?><?= h($v['vehicle_number']) ?> &mdash; <?= $v['category_seats'] ?>-Seater
                     </option>
                 <?php endforeach; ?>
+            </select>
+
+            <label>AC / Non-AC</label>
+            <select name="ac_type" required>
+                <option value="">-- select --</option>
+                <option value="AC">AC</option>
+                <option value="NON_AC">Non-AC</option>
             </select>
 
             <label>From city</label>

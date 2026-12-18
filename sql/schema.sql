@@ -36,8 +36,8 @@ CREATE TABLE vehicles (
     user_id             INT UNSIGNED NOT NULL,
     vehicle_number      VARCHAR(20) NOT NULL,
     car_name            VARCHAR(60) NULL,               -- e.g. "Maruti Suzuki Ertiga"
-    category_seats      TINYINT UNSIGNED NOT NULL,     -- 4, 6, 7, or 8
-    ac_type             ENUM('AC','NON_AC') NOT NULL,
+    category_seats      TINYINT UNSIGNED NOT NULL,     -- admin-managed, see vehicle_categories below
+    ac_type             ENUM('AC','NON_AC') NULL,      -- unused: AC/Non-AC is now chosen per ride, see rides.ac_type
     permit_doc_path     VARCHAR(255) NOT NULL,          -- tourist permit certificate (RTO)
     rc_doc_path         VARCHAR(255) NOT NULL,
     dl_doc_path         VARCHAR(255) NOT NULL,
@@ -46,8 +46,7 @@ CREATE TABLE vehicles (
     rejection_reason    VARCHAR(255) NULL,
     created_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     reviewed_at         DATETIME NULL,
-    CONSTRAINT fk_vehicles_user FOREIGN KEY (user_id) REFERENCES users(id),
-    CONSTRAINT chk_category_seats CHECK (category_seats IN (4,6,7,8))
+    CONSTRAINT fk_vehicles_user FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------
@@ -63,6 +62,7 @@ CREATE TABLE rides (
     ride_date           DATE NOT NULL,
     departure_time      TIME NOT NULL,
     price_per_seat      DECIMAL(10,2) NOT NULL,
+    ac_type             ENUM('AC','NON_AC') NOT NULL DEFAULT 'NON_AC',  -- chosen by the driver when posting this ride
     seats_offered        TINYINT UNSIGNED NOT NULL,      -- how many of the bookable seats the driver is offering
     status              ENUM('live','full','completed','cancelled') NOT NULL DEFAULT 'live',
     cancel_reason       VARCHAR(255) NULL,

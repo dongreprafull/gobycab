@@ -24,14 +24,16 @@ $viaStops = trim($in['via_stops'] ?? ($ride['via_stops'] ?? ''));
 $rideDate = $in['ride_date'] ?? $ride['ride_date'];
 $departureTime = $in['departure_time'] ?? $ride['departure_time'];
 $price = isset($in['price_per_seat']) ? (float) $in['price_per_seat'] : (float) $ride['price_per_seat'];
+$acType = $in['ac_type'] ?? $ride['ac_type'];
 
 if ($fromCity === '' || $toCity === '' || $rideDate === '' || $departureTime === '') {
     jsonError('Please fill in all route details.');
 }
 if ($price <= 0) jsonError('Please enter a valid price per seat.');
+if (!in_array($acType, ['AC', 'NON_AC'], true)) jsonError('AC ya Non-AC chuno.');
 
 $pdo->prepare(
-    'UPDATE rides SET from_city = ?, to_city = ?, via_stops = ?, ride_date = ?, departure_time = ?, price_per_seat = ? WHERE id = ?'
-)->execute([$fromCity, $toCity, $viaStops ?: null, $rideDate, $departureTime, $price, $rideId]);
+    'UPDATE rides SET from_city = ?, to_city = ?, via_stops = ?, ride_date = ?, departure_time = ?, price_per_seat = ?, ac_type = ? WHERE id = ?'
+)->execute([$fromCity, $toCity, $viaStops ?: null, $rideDate, $departureTime, $price, $acType, $rideId]);
 
 jsonOut(['ok' => true]);

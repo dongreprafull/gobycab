@@ -67,10 +67,17 @@ fun AddVehicleScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     var vehicleNumber by remember { mutableStateOf("") }
     var carName by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf(4) }
-    var acType by remember { mutableStateOf("AC") }
+    var categories by remember { mutableStateOf<List<com.gobycab.app.data.VehicleCategory>>(emptyList()) }
+    var category by remember { mutableStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        safeApiCall { api.vehicleCategories() }.onSuccess {
+            categories = it.categories
+            if (category == 0) category = it.categories.firstOrNull()?.seats ?: 0
+        }
+    }
 
     // Document upload + manual admin verification is switched off for now
     // (see vehicleVerificationEnabled() server-side) -- a vehicle is
@@ -88,15 +95,9 @@ fun AddVehicleScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Text("Car category", color = GbcMuted, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                listOf(4, 6, 7, 8).forEach { cat ->
-                    ChoiceChip("$cat-Seater", category == cat) { category = cat }
+                categories.forEach { c ->
+                    ChoiceChip(c.label, category == c.seats) { category = c.seats }
                 }
-            }
-            Spacer(Modifier.height(10.dp))
-            Text("AC / Non-AC", color = GbcMuted, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                ChoiceChip("AC", acType == "AC") { acType = "AC" }
-                ChoiceChip("Non-AC", acType == "NON_AC") { acType = "NON_AC" }
             }
             Spacer(Modifier.height(16.dp))
             if (error != null) Text(error ?: "", color = MaterialTheme.colorScheme.error)
@@ -109,10 +110,14 @@ fun AddVehicleScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
                     error = "Car name is required."
                     return@PrimaryButton
                 }
+                if (category == 0) {
+                    error = "Please select a car category."
+                    return@PrimaryButton
+                }
                 loading = true
                 scope.launch {
                     val result = safeApiCall {
-                        api.addVehicle(textPart(vehicleNumber), textPart(carName), textPart(category.toString()), textPart(acType))
+                        api.addVehicle(textPart(vehicleNumber), textPart(carName), textPart(category.toString()))
                     }
                     loading = false
                     result.onSuccess { onDone() }.onFailure { error = it.message }
@@ -258,6 +263,7 @@ fun AddTripScreen(session: Session, onBack: () -> Unit, onPosted: () -> Unit, on
     var departureTime by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     var seats by remember { mutableStateOf("") }
+    var acType by remember { mutableStateOf("NON_AC") }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     var blocked by remember { mutableStateOf<String?>(null) }
@@ -304,10 +310,12 @@ fun AddTripScreen(session: Session, onBack: () -> Unit, onPosted: () -> Unit, on
                 }
             }
             selectedVehicle?.let { v ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
-                    Text("${v.category_seats}-Seater · ", color = GbcMuted, fontSize = 12.sp)
-                    com.gobycab.app.ui.components.AcBadge(v.ac_type)
-                }
+                Text("${v.category_seats}-Seater", color = GbcMuted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp))
+            }
+            Text("AC / Non-AC for this ride", color = GbcMuted, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)) {
+                ChoiceChip("AC", acType == "AC") { acType = "AC" }
+                ChoiceChip("Non-AC", acType == "NON_AC") { acType = "NON_AC" }
             }
             OutlinedTextField(value = fromCity, onValueChange = { fromCity = it }, label = { Text("From") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
             com.gobycab.app.ui.components.UseCurrentLocationButton(
@@ -347,7 +355,7 @@ fun AddTripScreen(session: Session, onBack: () -> Unit, onPosted: () -> Unit, on
                 loading = true
                 scope.launch {
                     val result = safeApiCall {
-                        api.createRide(CreateRideRequest(v.id, fromCity, toCity, viaStops.ifBlank { null }, rideDate, departureTime, p, s))
+                        api.createRide(CreateRideRequest(v.id, fromCity, toCity, viaStops.ifBlank { null }, rideDate, departureTime, p, s, acType))
                     }
                     loading = false
                     result.onSuccess { onPosted() }.onFailure { error = it.message }
@@ -403,9 +411,11 @@ fun EditTripScreen(session: Session, rideId: Int, onBack: () -> Unit, onSaved: (
             return@Column
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 14.dp)) {
-                Text("Vehicle: $vehicleLabel · ", color = GbcMuted, fontSize = 12.sp)
-                com.gobycab.app.ui.components.AcBadge(acType)
+            Text("Vehicle: $vehicleLabel", color = GbcMuted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp))
+            Text("AC / Non-AC for this ride", color = GbcMuted, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)) {
+                ChoiceChip("AC", acType == "AC") { acType = "AC" }
+                ChoiceChip("Non-AC", acType == "NON_AC") { acType = "NON_AC" }
             }
             OutlinedTextField(value = fromCity, onValueChange = { fromCity = it }, label = { Text("From") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
@@ -430,7 +440,7 @@ fun EditTripScreen(session: Session, rideId: Int, onBack: () -> Unit, onSaved: (
                 scope.launch {
                     val result = safeApiCall {
                         api.updateRide(
-                            com.gobycab.app.data.UpdateRideRequest(rideId, fromCity, toCity, viaStops.ifBlank { null }, rideDate, departureTime, p),
+                            com.gobycab.app.data.UpdateRideRequest(rideId, fromCity, toCity, viaStops.ifBlank { null }, rideDate, departureTime, p, acType),
                         )
                     }
                     loading = false

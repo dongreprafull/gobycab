@@ -3,7 +3,7 @@ require_once __DIR__ . '/../../includes/api.php';
 
 $rideId = (int) ($_GET['id'] ?? 0);
 $stmt = $pdo->prepare(
-    'SELECT r.*, v.vehicle_number, v.car_name, v.category_seats, v.ac_type, u.name AS driver_name, u.mobile AS driver_mobile
+    'SELECT r.*, v.vehicle_number, v.car_name, v.category_seats, u.name AS driver_name, u.mobile AS driver_mobile
      FROM rides r JOIN vehicles v ON v.id = r.vehicle_id JOIN users u ON u.id = r.driver_id
      WHERE r.id = ?'
 );

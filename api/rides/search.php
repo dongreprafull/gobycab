@@ -7,7 +7,7 @@ $rideDate = $_GET['ride_date'] ?? '';
 $acOnly = isset($_GET['ac_only']) && $_GET['ac_only'] !== '0' && $_GET['ac_only'] !== 'false';
 $minSeats = max(1, (int) ($_GET['seats'] ?? 1));
 
-$sql = "SELECT r.*, v.vehicle_number, v.car_name, v.category_seats, v.ac_type, u.name AS driver_name,
+$sql = "SELECT r.*, v.vehicle_number, v.car_name, v.category_seats, u.name AS driver_name,
                (SELECT COUNT(*) FROM ride_seats WHERE ride_id = r.id AND status = 'available') AS seats_left
         FROM rides r
         JOIN vehicles v ON v.id = r.vehicle_id
@@ -17,7 +17,7 @@ $params = [];
 if ($fromCity !== '') { $sql .= ' AND r.from_city LIKE ?'; $params[] = "%$fromCity%"; }
 if ($toCity !== '') { $sql .= ' AND r.to_city LIKE ?'; $params[] = "%$toCity%"; }
 if ($rideDate !== '') { $sql .= ' AND r.ride_date = ?'; $params[] = $rideDate; }
-if ($acOnly) { $sql .= " AND v.ac_type = 'AC'"; }
+if ($acOnly) { $sql .= " AND r.ac_type = 'AC'"; }
 $sql .= ' HAVING seats_left >= ?';
 $params[] = $minSeats;
 $sql .= ' ORDER BY r.ride_date, r.departure_time';

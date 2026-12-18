@@ -10,7 +10,7 @@ $isSearch = $fromCity !== '' || $toCity !== '' || $rideDate !== '';
 
 $rides = [];
 if ($isSearch) {
-    $sql = "SELECT r.*, v.vehicle_number, v.car_name, v.category_seats, v.ac_type, u.name AS driver_name,
+    $sql = "SELECT r.*, v.vehicle_number, v.car_name, v.category_seats, u.name AS driver_name,
                    (SELECT COUNT(*) FROM ride_seats WHERE ride_id = r.id AND status = 'available') AS seats_left
             FROM rides r
             JOIN vehicles v ON v.id = r.vehicle_id
@@ -20,7 +20,7 @@ if ($isSearch) {
     if ($fromCity !== '') { $sql .= ' AND r.from_city LIKE ?'; $params[] = '%' . resolveCityToken($fromCity) . '%'; }
     if ($toCity !== '') { $sql .= ' AND r.to_city LIKE ?'; $params[] = '%' . resolveCityToken($toCity) . '%'; }
     if ($rideDate !== '') { $sql .= ' AND r.ride_date = ?'; $params[] = $rideDate; }
-    if ($acOnly) { $sql .= " AND v.ac_type = 'AC'"; }
+    if ($acOnly) { $sql .= " AND r.ac_type = 'AC'"; }
     $sql .= ' HAVING seats_left >= ?';
     $params[] = $seats;
     $sql .= ' ORDER BY r.ride_date, r.departure_time';
@@ -47,7 +47,7 @@ if (!$popularRoutes) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>GoByCab - Verified Tourist-Cab Carpooling Across Maharashtra</title>
     <meta name="description" content="GoByCab connects travellers with verified tourist-permit cab operators. Book a seat or share your ride, split the cost, and travel with verified, permitted drivers only.">
-    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/style.css"><link rel="icon" href="/assets/images/favicon.ico"><link rel="icon" type="image/png" href="/assets/images/favicon-32.png"><link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
 </head>
 <body>
 <?php include __DIR__ . '/_nav.php'; ?>
@@ -58,7 +58,7 @@ if (!$popularRoutes) {
             <h1>Travel Together. <span class="accent">Spend Smarter.</span></h1>
             <p>GoByCab connects you with verified tourist-permit cab operators heading your way — share the seat, split the fare, skip the private-car guesswork.</p>
         </div>
-        <img class="hero-img" src="https://images.unsplash.com/photo-1475782944331-0ea8c9089a6a?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="Travellers sharing a carpool ride" loading="lazy">
+        <img class="hero-img" src="/assets/images/hero-carpool.svg" alt="Travellers sharing a carpool ride" loading="lazy">
     </div>
     <form method="get" class="search-form">
         <div class="search-field">
@@ -145,7 +145,7 @@ if (!$popularRoutes) {
 </section>
 
 <section class="content-split">
-    <img src="https://images.unsplash.com/photo-1578955684589-23c16c8f80c9?auto=format&amp;fit=crop&amp;w=800&amp;q=80" alt="Checking ride alerts on a phone" loading="lazy">
+    <img src="/assets/images/phone-alert.svg" alt="Checking ride alerts on a phone" loading="lazy">
     <div class="content-text">
         <h2>Never Miss a Ride!</h2>
         <p>Set your route once and GoByCab lets you know the moment a matching ride is posted, so you can grab a seat before it's gone.</p>
@@ -154,7 +154,7 @@ if (!$popularRoutes) {
 </section>
 
 <section class="content-split reverse">
-    <img src="https://images.unsplash.com/photo-1616431505321-8adf35f76a58?auto=format&amp;fit=crop&amp;w=800&amp;q=80" alt="Verified operator sharing a ride with passengers" loading="lazy">
+    <img src="/assets/images/verified-driver.svg" alt="Verified operator sharing a ride with passengers" loading="lazy">
     <div class="content-text">
         <h2>Share Your Ride. Cut Your Costs.</h2>
         <p>Already driving a tourist-permit vehicle on that route? Post your trip, fill empty seats, and let your passengers share the fuel and toll cost with you.</p>

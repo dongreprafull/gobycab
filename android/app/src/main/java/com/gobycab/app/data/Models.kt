@@ -60,6 +60,7 @@ data class CreateRideRequest(
     val departure_time: String,
     val price_per_seat: Double,
     val seats_offered: Int,
+    val ac_type: String,
 )
 data class CreateRideResponse(val ok: Boolean, val ride_id: Int? = null, val error: String? = null)
 
@@ -71,6 +72,7 @@ data class UpdateRideRequest(
     val ride_date: String,
     val departure_time: String,
     val price_per_seat: Double,
+    val ac_type: String,
 )
 data class CancelRideRequest(val ride_id: Int, val reason: String)
 data class RideActionResponse(val ok: Boolean, val status: String? = null, val error: String? = null)
@@ -126,10 +128,12 @@ data class BookingActionRequest(
 )
 data class BookingActionResponse(val ok: Boolean, val status: String? = null, val cancellations_today: Int? = null, val error: String? = null)
 
-data class Vehicle(val id: Int, val vehicle_number: String, val category_seats: Int, val ac_type: String, val status: String, val car_name: String? = null)
+data class Vehicle(val id: Int, val vehicle_number: String, val category_seats: Int, val status: String, val car_name: String? = null, val rejection_reason: String? = null)
 data class MyVehiclesResponse(val ok: Boolean, val vehicles: List<Vehicle> = emptyList(), val error: String? = null)
+data class VehicleCategory(val seats: Int, val label: String)
+data class VehicleCategoriesResponse(val ok: Boolean, val categories: List<VehicleCategory> = emptyList(), val error: String? = null)
 data class AddVehicleResponse(val ok: Boolean, val vehicle_id: Int? = null, val error: String? = null)
-data class UpdateVehicleRequest(val vehicle_id: Int, val vehicle_number: String, val car_name: String, val category_seats: Int, val ac_type: String)
+data class UpdateVehicleRequest(val vehicle_id: Int, val vehicle_number: String, val car_name: String, val category_seats: Int)
 data class DeleteVehicleRequest(val vehicle_id: Int)
 
 data class Due(val id: Int, val from_city: String, val to_city: String, val ride_date: String, val seats: Int, val rate: Double, val amount: Double, val status: String)

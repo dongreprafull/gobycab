@@ -5,20 +5,18 @@ requireLogin();
 $error = '';
 $success = '';
 $docsRequired = vehicleVerificationEnabled();
+$categories = activeVehicleCategories();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrfVerify();
     $vehicleNumber = strtoupper(trim($_POST['vehicle_number'] ?? ''));
     $carName = trim($_POST['car_name'] ?? '');
     $category = (int) ($_POST['category_seats'] ?? 0);
-    $acType = $_POST['ac_type'] ?? '';
 
     if ($carName === '' || mb_strlen($carName) > 60) {
         $error = 'Please enter the car name (e.g. Maruti Suzuki Ertiga), max 60 characters.';
-    } elseif (!in_array($category, [4, 6, 7, 8], true)) {
-        $error = 'Valid car category chuno (4/6/7/8 seater).';
-    } elseif (!in_array($acType, ['AC', 'NON_AC'], true)) {
-        $error = 'AC ya Non-AC chuno.';
+    } elseif (!in_array($category, activeVehicleCategorySeats(), true)) {
+        $error = 'Valid car category chuno.';
     } elseif ($vehicleNumber === '' || !preg_match('/^[A-Z0-9]{6,12}$/', $vehicleNumber)) {
         $error = 'Please enter a valid vehicle number (e.g. MH20AB1234).';
     } else {
@@ -47,11 +45,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($error === '') {
             $status = $docsRequired ? 'pending' : 'approved';
             $stmt = $pdo->prepare(
-                'INSERT INTO vehicles (user_id, vehicle_number, car_name, category_seats, ac_type, permit_doc_path, rc_doc_path, dl_doc_path, vehicle_photo_path, status, reviewed_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ' . ($docsRequired ? 'NULL' : 'NOW()') . ')'
+                'INSERT INTO vehicles (user_id, vehicle_number, car_name, category_seats, permit_doc_path, rc_doc_path, dl_doc_path, vehicle_photo_path, status, reviewed_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ' . ($docsRequired ? 'NULL' : 'NOW()') . ')'
             );
             $stmt->execute([
-                currentUserId(), $vehicleNumber, $carName, $category, $acType,
+                currentUserId(), $vehicleNumber, $carName, $category,
                 $saved['permit_doc'], $saved['rc_doc'], $saved['dl_doc'], $saved['vehicle_photo'], $status,
             ]);
 
@@ -67,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><title>Add Vehicle - GoByCab</title><link rel="stylesheet" href="/assets/css/style.css"></head>
+<head><meta charset="UTF-8"><title>Add Vehicle - GoByCab</title><link rel="stylesheet" href="/assets/css/style.css"><link rel="icon" href="/assets/images/favicon.ico"><link rel="icon" type="image/png" href="/assets/images/favicon-32.png"><link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png"></head>
 <body>
 <?php include __DIR__ . '/_nav.php'; ?>
 <div class="card">
@@ -87,17 +85,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <label>Car category</label>
         <select name="category_seats" required>
             <option value="">-- select --</option>
-            <option value="4">4-Seater</option>
-            <option value="6">6-Seater</option>
-            <option value="7">7-Seater</option>
-            <option value="8">8-Seater</option>
-        </select>
-
-        <label>AC / Non-AC</label>
-        <select name="ac_type" required>
-            <option value="">-- select --</option>
-            <option value="AC">AC</option>
-            <option value="NON_AC">Non-AC</option>
+            <?php foreach ($categories as $c): ?>
+                <option value="<?= $c['seats'] ?>"><?= h($c['label']) ?></option>
+            <?php endforeach; ?>
         </select>
 
         <?php if ($docsRequired): ?>

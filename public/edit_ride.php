@@ -5,7 +5,7 @@ requireLogin();
 $userId = currentUserId();
 $rideId = (int) ($_GET['id'] ?? $_POST['ride_id'] ?? 0);
 
-$stmt = $pdo->prepare('SELECT r.*, v.vehicle_number, v.car_name, v.category_seats, v.ac_type FROM rides r JOIN vehicles v ON v.id = r.vehicle_id WHERE r.id = ?');
+$stmt = $pdo->prepare('SELECT r.*, v.vehicle_number, v.car_name, v.category_seats FROM rides r JOIN vehicles v ON v.id = r.vehicle_id WHERE r.id = ?');
 $stmt->execute([$rideId]);
 $ride = $stmt->fetch();
 
@@ -33,15 +33,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $rideDate = $_POST['ride_date'] ?? '';
         $departureTime = $_POST['departure_time'] ?? '';
         $price = (float) ($_POST['price_per_seat'] ?? 0);
+        $acType = $_POST['ac_type'] ?? '';
 
         if ($fromCity === '' || $toCity === '' || $rideDate === '' || $departureTime === '') {
             $error = 'Please fill in all route details.';
         } elseif ($price <= 0) {
             $error = 'Please enter a valid price per seat.';
+        } elseif (!in_array($acType, ['AC', 'NON_AC'], true)) {
+            $error = 'AC ya Non-AC chuno.';
         } else {
             $pdo->prepare(
-                'UPDATE rides SET from_city = ?, to_city = ?, via_stops = ?, ride_date = ?, departure_time = ?, price_per_seat = ? WHERE id = ?'
-            )->execute([$fromCity, $toCity, $viaStops ?: null, $rideDate, $departureTime, $price, $rideId]);
+                'UPDATE rides SET from_city = ?, to_city = ?, via_stops = ?, ride_date = ?, departure_time = ?, price_per_seat = ?, ac_type = ? WHERE id = ?'
+            )->execute([$fromCity, $toCity, $viaStops ?: null, $rideDate, $departureTime, $price, $acType, $rideId]);
 
             redirect('/public/my_bookings.php?edited=1');
         }
@@ -50,14 +53,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><title>Edit Ride - GoByCab</title><link rel="stylesheet" href="/assets/css/style.css"></head>
+<head><meta charset="UTF-8"><title>Edit Ride - GoByCab</title><link rel="stylesheet" href="/assets/css/style.css"><link rel="icon" href="/assets/images/favicon.ico"><link rel="icon" type="image/png" href="/assets/images/favicon-32.png"><link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png"></head>
 <body>
 <?php include __DIR__ . '/_nav.php'; ?>
 <div class="card">
     <h1>Edit Ride</h1>
     <p class="muted">
         <?= $ride['car_name'] ? h($ride['car_name']) . ' &mdash; ' : '' ?><?= h($ride['vehicle_number']) ?>
-        &middot; <?= $ride['category_seats'] ?>-Seater, <?= $ride['ac_type'] === 'AC' ? 'AC' : 'Non-AC' ?>
+        &middot; <?= $ride['category_seats'] ?>-Seater
     </p>
 
     <?php if ($error): ?><p class="error"><?= h($error) ?></p><?php endif; ?>
@@ -76,6 +79,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <form method="post">
             <?= csrfField() ?>
             <input type="hidden" name="ride_id" value="<?= $ride['id'] ?>">
+
+            <label>AC / Non-AC</label>
+            <select name="ac_type" required>
+                <option value="AC" <?= $ride['ac_type'] === 'AC' ? 'selected' : '' ?>>AC</option>
+                <option value="NON_AC" <?= $ride['ac_type'] === 'NON_AC' ? 'selected' : '' ?>>Non-AC</option>
+            </select>
 
             <label>From city</label>
             <input type="text" name="from_city" value="<?= h($ride['from_city']) ?>" required>

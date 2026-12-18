@@ -13,20 +13,23 @@ if (!$vehicle) { http_response_code(404); die('Vehicle not found.'); }
 
 $error = '';
 $success = '';
+$categories = activeVehicleCategories();
+// Keep the vehicle's current category selectable even if admin has since
+// disabled it -- otherwise editing an older vehicle could silently fail.
+if (!in_array((int) $vehicle['category_seats'], array_column($categories, 'seats'), true)) {
+    $categories[] = ['seats' => (int) $vehicle['category_seats'], 'label' => $vehicle['category_seats'] . '-Seater'];
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrfVerify();
     $vehicleNumber = strtoupper(trim($_POST['vehicle_number'] ?? ''));
     $carName = trim($_POST['car_name'] ?? '');
     $category = (int) ($_POST['category_seats'] ?? 0);
-    $acType = $_POST['ac_type'] ?? '';
 
     if ($carName === '' || mb_strlen($carName) > 60) {
         $error = 'Please enter the car name (e.g. Maruti Suzuki Ertiga), max 60 characters.';
-    } elseif (!in_array($category, [4, 6, 7, 8], true)) {
-        $error = 'Valid car category chuno (4/6/7/8 seater).';
-    } elseif (!in_array($acType, ['AC', 'NON_AC'], true)) {
-        $error = 'AC ya Non-AC chuno.';
+    } elseif (!in_array($category, array_column($categories, 'seats'), true)) {
+        $error = 'Valid car category chuno.';
     } elseif ($vehicleNumber === '' || !preg_match('/^[A-Z0-9]{6,12}$/', $vehicleNumber)) {
         $error = 'Please enter a valid vehicle number (e.g. MH20AB1234).';
     } else {
@@ -35,12 +38,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($dupStmt->fetch()) {
             $error = 'This vehicle number is already registered.';
         } else {
-            $pdo->prepare('UPDATE vehicles SET vehicle_number = ?, car_name = ?, category_seats = ?, ac_type = ? WHERE id = ?')
-                ->execute([$vehicleNumber, $carName, $category, $acType, $vehicleId]);
+            $pdo->prepare('UPDATE vehicles SET vehicle_number = ?, car_name = ?, category_seats = ? WHERE id = ?')
+                ->execute([$vehicleNumber, $carName, $category, $vehicleId]);
             $vehicle['vehicle_number'] = $vehicleNumber;
             $vehicle['car_name'] = $carName;
             $vehicle['category_seats'] = $category;
-            $vehicle['ac_type'] = $acType;
             $success = 'Vehicle updated.';
         }
     }
@@ -48,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><title>Edit Vehicle - GoByCab</title><link rel="stylesheet" href="/assets/css/style.css"></head>
+<head><meta charset="UTF-8"><title>Edit Vehicle - GoByCab</title><link rel="stylesheet" href="/assets/css/style.css"><link rel="icon" href="/assets/images/favicon.ico"><link rel="icon" type="image/png" href="/assets/images/favicon-32.png"><link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png"></head>
 <body>
 <?php include __DIR__ . '/_nav.php'; ?>
 <div class="card">
@@ -68,15 +70,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <label>Car category</label>
         <select name="category_seats" required>
-            <?php foreach ([4, 6, 7, 8] as $cat): ?>
-                <option value="<?= $cat ?>" <?= $vehicle['category_seats'] == $cat ? 'selected' : '' ?>><?= $cat ?>-Seater</option>
+            <?php foreach ($categories as $c): ?>
+                <option value="<?= $c['seats'] ?>" <?= $vehicle['category_seats'] == $c['seats'] ? 'selected' : '' ?>><?= h($c['label']) ?></option>
             <?php endforeach; ?>
-        </select>
-
-        <label>AC / Non-AC</label>
-        <select name="ac_type" required>
-            <option value="AC" <?= $vehicle['ac_type'] === 'AC' ? 'selected' : '' ?>>AC</option>
-            <option value="NON_AC" <?= $vehicle['ac_type'] === 'NON_AC' ? 'selected' : '' ?>>Non-AC</option>
         </select>
 
         <button type="submit">Save Changes</button>

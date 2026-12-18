@@ -71,17 +71,22 @@ interface GoByCabApi {
     @GET("api/vehicles/mine.php")
     suspend fun myVehicles(): MyVehiclesResponse
 
+    // Admin-managed car categories (seats + label), from /admin/settings.php?tab=categories.
+    // Shown as the category choices when registering/editing a vehicle.
+    @GET("api/vehicles/categories.php")
+    suspend fun vehicleCategories(): VehicleCategoriesResponse
+
     // Document parts are nullable: they're only sent (and only required by
     // the backend) while admin vehicle-document verification is switched
     // back on (see vehicleVerificationEnabled() server-side). Normally this
-    // call carries just the vehicle number/category/AC type.
+    // call carries just the vehicle number/car name/category -- AC/Non-AC
+    // is chosen per ride (createRide/updateRide), not per vehicle.
     @Multipart
     @POST("api/vehicles/add.php")
     suspend fun addVehicle(
         @Part("vehicle_number") vehicleNumber: okhttp3.RequestBody,
         @Part("car_name") carName: okhttp3.RequestBody,
         @Part("category_seats") categorySeats: okhttp3.RequestBody,
-        @Part("ac_type") acType: okhttp3.RequestBody,
         @Part permitDoc: MultipartBody.Part? = null,
         @Part rcDoc: MultipartBody.Part? = null,
         @Part dlDoc: MultipartBody.Part? = null,

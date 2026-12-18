@@ -30,8 +30,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare('INSERT INTO vehicle_categories (seats, label) VALUES (?, ?)')
             ->execute([(int) $_POST['seats'], trim($_POST['label'] ?? '')]);
         $tab = 'categories';
+    } elseif ($do === 'edit_category') {
+        $pdo->prepare('UPDATE vehicle_categories SET seats = ?, label = ? WHERE id = ?')
+            ->execute([(int) $_POST['seats'], trim($_POST['label'] ?? ''), (int) $_POST['id']]);
+        $notice = 'Category updated. Already-registered vehicles keep their seat count.';
+        $tab = 'categories';
     } elseif ($do === 'toggle_category') {
         $pdo->prepare('UPDATE vehicle_categories SET active = 1 - active WHERE id = ?')->execute([(int) $_POST['id']]);
+        $tab = 'categories';
+    } elseif ($do === 'delete_category') {
+        $inUse = $pdo->prepare('SELECT COUNT(*) AS c FROM vehicles WHERE category_seats = (SELECT seats FROM vehicle_categories WHERE id = ?)');
+        $inUse->execute([(int) $_POST['id']]);
+        if ((int) $inUse->fetch()['c'] > 0) {
+            $notice = 'Some registered vehicles use this category -- disable it instead of deleting.';
+        } else {
+            $pdo->prepare('DELETE FROM vehicle_categories WHERE id = ?')->execute([(int) $_POST['id']]);
+        }
         $tab = 'categories';
     } elseif ($do === 'add_city') {
         $pdo->prepare('INSERT IGNORE INTO cities (name) VALUES (?)')->execute([trim($_POST['name'] ?? '')]);
@@ -117,17 +131,25 @@ adminTop('Settings', 'settings');
     </form>
 
 <?php elseif ($tab === 'categories'): ?>
+    <p class="muted">Seen by drivers as "Car category" when they register or edit a vehicle. Adding, editing or disabling a category here reflects on the website and app immediately -- no deploy needed.</p>
+    <?php $editingCat = null; foreach ($categories as $c) { if ((int) $c['id'] === (int) ($_GET['edit'] ?? 0)) { $editingCat = $c; break; } } ?>
     <form method="post" class="admin-filters">
-        <input type="hidden" name="do" value="add_category">
-        <input type="number" name="seats" placeholder="Seats" required style="width:80px;">
-        <input type="text" name="label" placeholder="Label (e.g. 7-Seater)" required style="width:160px;">
-        <button type="submit">Add Category</button>
+        <input type="hidden" name="do" value="<?= $editingCat ? 'edit_category' : 'add_category' ?>">
+        <?php if ($editingCat): ?><input type="hidden" name="id" value="<?= $editingCat['id'] ?>"><?php endif; ?>
+        <input type="number" name="seats" placeholder="Seats" required style="width:80px;" value="<?= $editingCat ? h((string) $editingCat['seats']) : '' ?>">
+        <input type="text" name="label" placeholder="Label (e.g. 7-Seater)" required style="width:160px;" value="<?= $editingCat ? h($editingCat['label']) : '' ?>">
+        <button type="submit"><?= $editingCat ? 'Save Changes' : 'Add Category' ?></button>
+        <?php if ($editingCat): ?><a href="/admin/settings.php?tab=categories">Cancel</a><?php endif; ?>
     </form>
     <table class="admin-table"><thead><tr><th>Seats</th><th>Label</th><th>Status</th><th></th></tr></thead><tbody>
     <?php foreach ($categories as $c): ?>
         <tr><td><?= $c['seats'] ?></td><td><?= h($c['label']) ?></td>
             <td><?= $c['active'] ? '<span class="pill pill-approved">Active</span>' : '<span class="pill pill-suspended">Hidden</span>' ?></td>
-            <td><form method="post" class="inline-form"><input type="hidden" name="do" value="toggle_category"><input type="hidden" name="id" value="<?= $c['id'] ?>"><button type="submit"><?= $c['active'] ? 'Disable' : 'Enable' ?></button></form></td></tr>
+            <td>
+                <a href="/admin/settings.php?tab=categories&amp;edit=<?= $c['id'] ?>">Edit</a>
+                <form method="post" class="inline-form"><input type="hidden" name="do" value="toggle_category"><input type="hidden" name="id" value="<?= $c['id'] ?>"><button type="submit"><?= $c['active'] ? 'Disable' : 'Enable' ?></button></form>
+                <form method="post" class="inline-form" onsubmit="return confirm('Delete this category? Only possible if no vehicle uses it.');"><input type="hidden" name="do" value="delete_category"><input type="hidden" name="id" value="<?= $c['id'] ?>"><button type="submit">Delete</button></form>
+            </td></tr>
     <?php endforeach; ?>
     </tbody></table>
 

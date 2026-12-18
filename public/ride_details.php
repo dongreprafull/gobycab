@@ -3,7 +3,7 @@ require_once __DIR__ . '/../includes/functions.php';
 
 $rideId = (int) ($_GET['id'] ?? 0);
 $stmt = $pdo->prepare(
-    'SELECT r.*, v.vehicle_number, v.car_name, v.category_seats, v.ac_type, u.name AS driver_name
+    'SELECT r.*, v.vehicle_number, v.car_name, v.category_seats, u.name AS driver_name
      FROM rides r JOIN vehicles v ON v.id = r.vehicle_id JOIN users u ON u.id = r.driver_id
      WHERE r.id = ?'
 );
@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><title>Ride Details - GoByCab</title><link rel="stylesheet" href="/assets/css/style.css"></head>
+<head><meta charset="UTF-8"><title>Ride Details - GoByCab</title><link rel="stylesheet" href="/assets/css/style.css"><link rel="icon" href="/assets/images/favicon.ico"><link rel="icon" type="image/png" href="/assets/images/favicon-32.png"><link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png"></head>
 <body>
 <?php include __DIR__ . '/_nav.php'; ?>
 <div class="card">

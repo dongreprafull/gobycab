@@ -158,6 +158,22 @@ function categoryBookableSeats(int $categorySeats): int {
     return $map[$categorySeats] ?? max(0, $categorySeats - 1);
 }
 
+/**
+ * Admin-managed vehicle categories (seats + label), e.g. "4-Seater", "7-Seater".
+ * Shown to drivers when they register/edit a vehicle. Edit from
+ * /admin/settings.php?tab=categories -- changes there reflect here immediately,
+ * no deploy needed.
+ */
+function activeVehicleCategories(): array {
+    global $pdo;
+    return $pdo->query('SELECT seats, label FROM vehicle_categories WHERE active = 1 ORDER BY seats')->fetchAll();
+}
+
+/** The plain seat-count list from activeVehicleCategories(), for validation (in_array checks). */
+function activeVehicleCategorySeats(): array {
+    return array_map(fn($c) => (int) $c['seats'], activeVehicleCategories());
+}
+
 function seatLabels(int $bookableSeats): array {
     $labels = [];
     for ($i = 1; $i <= $bookableSeats; $i++) {

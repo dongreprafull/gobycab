@@ -1,9 +1,9 @@
 <?php
 require_once __DIR__ . '/../../includes/api.php';
 
-// multipart/form-data: vehicle_number, car_name, category_seats, ac_type,
+// multipart/form-data: vehicle_number, car_name, category_seats,
 // and (only while vehicleVerificationEnabled() is on) permit_doc, rc_doc,
-// dl_doc, vehicle_photo.
+// dl_doc, vehicle_photo. AC/Non-AC is chosen per ride, not here.
 $userId = requireApiAuth();
 
 if (!rateLimitCheck('api_add_vehicle', clientIp(), 20, 600, 600)) {
@@ -13,14 +13,12 @@ if (!rateLimitCheck('api_add_vehicle', clientIp(), 20, 600, 600)) {
 $vehicleNumber = strtoupper(trim($_POST['vehicle_number'] ?? ''));
 $carName = trim($_POST['car_name'] ?? '');
 $category = (int) ($_POST['category_seats'] ?? 0);
-$acType = $_POST['ac_type'] ?? '';
 $docsRequired = vehicleVerificationEnabled();
 
 if ($carName === '' || mb_strlen($carName) > 60) {
     jsonError('Please enter the car name (e.g. Maruti Suzuki Ertiga), max 60 characters.');
 }
-if (!in_array($category, [4, 6, 7, 8], true)) jsonError('Valid car category chuno (4/6/7/8 seater).');
-if (!in_array($acType, ['AC', 'NON_AC'], true)) jsonError('AC ya Non-AC chuno.');
+if (!in_array($category, activeVehicleCategorySeats(), true)) jsonError('Valid car category chuno.');
 if ($vehicleNumber === '' || !preg_match('/^[A-Z0-9]{6,12}$/', $vehicleNumber)) {
     jsonError('Please enter a valid vehicle number.');
 }
@@ -46,11 +44,11 @@ if ($docsRequired) {
 
 $status = $docsRequired ? 'pending' : 'approved';
 $stmt = $pdo->prepare(
-    'INSERT INTO vehicles (user_id, vehicle_number, car_name, category_seats, ac_type, permit_doc_path, rc_doc_path, dl_doc_path, vehicle_photo_path, status, reviewed_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ' . ($docsRequired ? 'NULL' : 'NOW()') . ')'
+    'INSERT INTO vehicles (user_id, vehicle_number, car_name, category_seats, permit_doc_path, rc_doc_path, dl_doc_path, vehicle_photo_path, status, reviewed_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ' . ($docsRequired ? 'NULL' : 'NOW()') . ')'
 );
 $stmt->execute([
-    $userId, $vehicleNumber, $carName, $category, $acType,
+    $userId, $vehicleNumber, $carName, $category,
     $saved['permit_doc'], $saved['rc_doc'], $saved['dl_doc'], $saved['vehicle_photo'], $status,
 ]);
 

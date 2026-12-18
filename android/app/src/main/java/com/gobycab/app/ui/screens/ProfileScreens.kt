@@ -150,9 +150,12 @@ fun ManageVehiclesScreen(session: Session, onBack: () -> Unit, onAddVehicle: () 
                         val title = if (v.car_name.isNullOrBlank()) v.vehicle_number else "${v.car_name} (${v.vehicle_number})"
                         Text(title, color = GbcTextDark, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                            Text("${v.category_seats}-Seater · ${if (v.ac_type == "AC") "AC" else "Non-AC"}", color = GbcMuted, fontSize = 13.sp)
+                            Text("${v.category_seats}-Seater", color = GbcMuted, fontSize = 13.sp)
                             Spacer(Modifier.width(8.dp))
                             com.gobycab.app.ui.components.StatusPill(v.status)
+                        }
+                        if (v.status == "rejected" && !v.rejection_reason.isNullOrBlank()) {
+                            Text("Reason: ${v.rejection_reason}", color = GbcMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                         }
                     }
                 }
@@ -170,8 +173,8 @@ fun EditVehicleScreen(session: Session, vehicleId: Int, onBack: () -> Unit, onSa
     var loaded by remember { mutableStateOf(false) }
     var vehicleNumber by remember { mutableStateOf("") }
     var carName by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf(4) }
-    var acType by remember { mutableStateOf("AC") }
+    var categories by remember { mutableStateOf<List<com.gobycab.app.data.VehicleCategory>>(emptyList()) }
+    var category by remember { mutableStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -182,10 +185,18 @@ fun EditVehicleScreen(session: Session, vehicleId: Int, onBack: () -> Unit, onSa
                 vehicleNumber = v.vehicle_number
                 carName = v.car_name ?: ""
                 category = v.category_seats
-                acType = v.ac_type
             }
             loaded = true
         }.onFailure { error = it.message; loaded = true }
+        safeApiCall { api.vehicleCategories() }.onSuccess { resp ->
+            // Keep the vehicle's current category selectable even if admin
+            // has since disabled it, so an older vehicle can still be edited.
+            categories = if (resp.categories.any { it.seats == category }) {
+                resp.categories
+            } else {
+                resp.categories + com.gobycab.app.data.VehicleCategory(category, "$category-Seater")
+            }
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
@@ -201,13 +212,7 @@ fun EditVehicleScreen(session: Session, vehicleId: Int, onBack: () -> Unit, onSa
             Spacer(Modifier.height(10.dp))
             Text("Car category", color = GbcMuted, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                listOf(4, 6, 7, 8).forEach { cat -> ChoiceChipPublic("$cat-Seater", category == cat) { category = cat } }
-            }
-            Spacer(Modifier.height(10.dp))
-            Text("AC / Non-AC", color = GbcMuted, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                ChoiceChipPublic("AC", acType == "AC") { acType = "AC" }
-                ChoiceChipPublic("Non-AC", acType == "NON_AC") { acType = "NON_AC" }
+                categories.forEach { c -> ChoiceChipPublic(c.label, category == c.seats) { category = c.seats } }
             }
             Spacer(Modifier.height(16.dp))
             if (error != null) Text(error ?: "", color = MaterialTheme.colorScheme.error)
@@ -216,7 +221,7 @@ fun EditVehicleScreen(session: Session, vehicleId: Int, onBack: () -> Unit, onSa
                 if (carName.isBlank()) { error = "Car name is required."; return@PrimaryButton }
                 loading = true
                 scope.launch {
-                    val result = safeApiCall { api.updateVehicle(UpdateVehicleRequest(vehicleId, vehicleNumber, carName, category, acType)) }
+                    val result = safeApiCall { api.updateVehicle(UpdateVehicleRequest(vehicleId, vehicleNumber, carName, category)) }
                     loading = false
                     result.onSuccess { onSaved() }.onFailure { error = it.message }
                 }

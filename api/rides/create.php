@@ -24,6 +24,7 @@ $rideDate = $in['ride_date'] ?? '';
 $departureTime = $in['departure_time'] ?? '';
 $price = (float) ($in['price_per_seat'] ?? 0);
 $seatsOffered = (int) ($in['seats_offered'] ?? 0);
+$acType = $in['ac_type'] ?? '';
 $maxBookable = categoryBookableSeats((int) $vehicle['category_seats']);
 
 if ($fromCity === '' || $toCity === '' || $rideDate === '' || $departureTime === '') {
@@ -33,14 +34,15 @@ if ($price <= 0) jsonError('Please enter a valid price per seat.');
 if ($seatsOffered < 1 || $seatsOffered > $maxBookable) {
     jsonError("Seats offered must be between 1 and $maxBookable.");
 }
+if (!in_array($acType, ['AC', 'NON_AC'], true)) jsonError('AC ya Non-AC chuno.');
 
 $pdo->beginTransaction();
 try {
     $stmt = $pdo->prepare(
-        'INSERT INTO rides (driver_id, vehicle_id, from_city, to_city, via_stops, ride_date, departure_time, price_per_seat, seats_offered)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        'INSERT INTO rides (driver_id, vehicle_id, from_city, to_city, via_stops, ride_date, departure_time, price_per_seat, ac_type, seats_offered)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
-    $stmt->execute([$userId, $vehicleId, $fromCity, $toCity, $viaStops ?: null, $rideDate, $departureTime, $price, $seatsOffered]);
+    $stmt->execute([$userId, $vehicleId, $fromCity, $toCity, $viaStops ?: null, $rideDate, $departureTime, $price, $acType, $seatsOffered]);
     $rideId = (int) $pdo->lastInsertId();
 
     $labels = seatLabels($seatsOffered);
