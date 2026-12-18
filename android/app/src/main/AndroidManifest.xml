@@ -58,7 +58,7 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- Firebase Cloud Messaging -- delivers chat/booking push notifications,
+        <!-- Firebase Cloud Messaging: delivers chat/booking push notifications,
              including while the app is backgrounded or fully closed. -->
         <service
             android:name=".notify.GbcFcmService"
