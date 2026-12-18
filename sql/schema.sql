@@ -166,7 +166,10 @@ CREATE TABLE misuse_reports (
 -- ---------------------------------------------------------------
 CREATE TABLE settings (
     setting_key     VARCHAR(60) PRIMARY KEY,
-    setting_value   VARCHAR(255) NOT NULL
+    -- TEXT, not VARCHAR(255): this table also caches the FCM OAuth access
+    -- token (fcm_access_token), which runs well over 1000 characters and was
+    -- silently truncated (and therefore invalid on reuse) under VARCHAR(255).
+    setting_value   TEXT NOT NULL
 ) ENGINE=InnoDB;
 
 INSERT INTO settings (setting_key, setting_value) VALUES
