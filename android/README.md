@@ -44,6 +44,27 @@ is set to the real Web application OAuth client ID, and the matching
 client ID + secret are configured server-side (`includes/oauth.local.php`
 on the production server).
 
+**Important -- debug signing is now pinned** (`app/debug.keystore`,
+committed, password/alias all `android`/`androiddebugkey`): Credential
+Manager's "Sign in with Google" cross-checks the calling app's signing
+certificate against an **Android** OAuth client (package name + SHA-1)
+registered in Google Cloud Console -- separate from the Web client ID
+above, which is only for server-side token verification. Without a
+pinned debug keystore, every CI build got a fresh random SHA-1 and
+Google always failed it with a generic "sign-in was cancelled or
+failed" error. Add an Android OAuth client in the *same* Google Cloud
+project as the Web client:
+  - Package name: `com.gobycab.app`
+  - SHA-1: `9E:32:EA:70:92:93:1C:B7:0A:9C:90:26:69:4B:0A:B5:9D:7A:5D:4E`
+    (get it again any time with `keytool -list -v -keystore
+    app/debug.keystore -storepass android -alias androiddebugkey`)
+
+A **signed Play Store release build** (once `GOBYCAB_KEYSTORE_BASE64` etc.
+secrets are set, see root `README.md`) uses a *different* keystore/SHA-1
+-- add that SHA-1 too (as a second Android OAuth client, or added to the
+same one) once that release keystore exists, or Google sign-in will fail
+in the signed release build even though it works in debug.
+
 **Facebook sign-in still needs its placeholders filled in** (already wired
 into the code, just empty):
 

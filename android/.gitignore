@@ -12,3 +12,8 @@
 # Never commit the Play Store release signing key or its passwords.
 *.jks
 *.keystore
+# Except the fixed debug keystore below -- debug keystores aren't secret
+# (standard password/alias), and this one must be committed: it's what
+# keeps every debug build's signing SHA-1 stable across machines/CI runs,
+# which Google Sign-In (Credential Manager) depends on. See android/README.md.
+!app/debug.keystore

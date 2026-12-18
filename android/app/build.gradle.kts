@@ -45,6 +45,23 @@ android {
         }
     }
 
+    // Fixed debug keystore (committed -- debug keystores aren't secret, this is
+    // standard practice). Without this, AGP auto-generates a NEW debug keystore
+    // per machine/CI-run, so every CI-built debug APK gets a different signing
+    // SHA-1 -- which breaks Google Sign-In: Credential Manager's "Sign in with
+    // Google" verifies the calling app's signing cert against an Android OAuth
+    // client (package name + SHA-1) registered in Google Cloud Console, and
+    // that registration needs one STABLE SHA-1 to point at. This keystore
+    // makes every debug build (local or CI) use the same SHA-1, always.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

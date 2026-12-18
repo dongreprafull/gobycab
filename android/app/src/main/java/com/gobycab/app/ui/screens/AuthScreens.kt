@@ -201,7 +201,12 @@ fun LoginScreen(session: Session, onLoggedIn: (needsProfile: Boolean) -> Unit) {
                 }
             } catch (e: GetCredentialException) {
                 loading = false
-                error = "Google sign-in was cancelled or failed."
+                // Surface the real reason instead of a generic message -- e.g. "no
+                // Google account on this device", "user cancelled", or (if the
+                // app's signing cert / SHA-1 isn't registered as an Android OAuth
+                // client for this project) a not-verified style error.
+                error = "Google sign-in failed: " + (e.message ?: e.javaClass.simpleName)
+                android.util.Log.e("GoByCabAuth", "Google sign-in failed", e)
             }
         }
     }
