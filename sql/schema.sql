@@ -263,7 +263,14 @@ INSERT INTO content_pages (slug, title, body) VALUES
     ('terms', 'Terms & Conditions', ''),
     ('privacy', 'Privacy Policy', ''),
     ('cancellation', 'Cancellation Policy', ''),
-    ('safety', 'Safety Information', '');
+    ('safety', 'Safety Information', ''),
+    -- Required by Facebook Login ("User Data Deletion" setting) and good
+    -- practice generally: a public page telling users how to request their
+    -- account/data be deleted. Real copy is filled in via the admin panel
+    -- (Content Management -> Pages) / sql/migration_2026_12_data_deletion_page.sql
+    -- on the live site; this seed row just keeps the slug available on a
+    -- fresh install.
+    ('data-deletion', 'Data Deletion Instructions', '');
 
 CREATE TABLE faqs (
     id          INT AUTO_INCREMENT PRIMARY KEY,

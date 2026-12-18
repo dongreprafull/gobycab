@@ -40,6 +40,7 @@ if (!$footerCities) {
                 <li><a href="/public/page.php?slug=cancellation">Cancellation Policy</a></li>
                 <li><a href="/public/page.php?slug=terms">Terms &amp; Conditions</a></li>
                 <li><a href="/public/page.php?slug=privacy">Privacy Policy</a></li>
+                <li><a href="/public/page.php?slug=data-deletion">Data Deletion</a></li>
                 <li><a href="/public/report.php">Report a Vehicle</a></li>
             </ul>
         </div>
