@@ -3,13 +3,17 @@
 -- old CHECK constraint that only allowed those four values has to go.
 -- Idempotent: safe to run again on an already-migrated DB.
 
+-- Syntax differs between MySQL 8 ("DROP CHECK") and MariaDB ("DROP
+-- CONSTRAINT") for a constraint that was declared with CONSTRAINT ... CHECK
+-- (...). @@version_comment reliably names MariaDB on Hostinger-style
+-- installs; fall back to MySQL's syntax otherwise.
 SET @chk_exists = (
     SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'vehicles' AND CONSTRAINT_NAME = 'chk_category_seats'
 );
-SET @sql = IF(@chk_exists > 0,
-    'ALTER TABLE vehicles DROP CHECK chk_category_seats',
-    'SELECT 1'
+SET @is_mariadb = (SELECT VERSION() LIKE '%MariaDB%');
+SET @sql = IF(@chk_exists = 0, 'SELECT 1',
+    IF(@is_mariadb, 'ALTER TABLE vehicles DROP CONSTRAINT chk_category_seats', 'ALTER TABLE vehicles DROP CHECK chk_category_seats')
 );
 PREPARE stmt FROM @sql;
 EXECUTE stmt;
