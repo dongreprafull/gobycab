@@ -1,11 +1,13 @@
 <resources>
     <string name="app_name">GoByCab</string>
 
-    <!-- Facebook Login SDK config. Create an app at
-         https://developers.facebook.com, enable Facebook Login, add this
-         app's package name + key hash, then paste the values below.
-         facebook_client_token is from Settings -> Advanced -> Client Token. -->
-    <string name="facebook_app_id">PUT_YOUR_FACEBOOK_APP_ID_HERE</string>
-    <string name="facebook_client_token">PUT_YOUR_FACEBOOK_CLIENT_TOKEN_HERE</string>
-    <string name="fb_login_protocol_scheme">fbPUT_YOUR_FACEBOOK_APP_ID_HERE</string>
+    <!-- Facebook Login SDK config for the "gobycab" Facebook app
+         (developers.facebook.com/apps/2270174261045647). App ID and client
+         token are not secret (Facebook's own guidance: they're bundled into
+         every app install and restricted by package name + key hash, same
+         status as GOOGLE_WEB_CLIENT_ID above); the App Secret is the only
+         part that must stay server-side only, see includes/oauth.local.php. -->
+    <string name="facebook_app_id">2270174261045647</string>
+    <string name="facebook_client_token">a34681e6a0ee2672eb8793d80837ed34</string>
+    <string name="fb_login_protocol_scheme">fb2270174261045647</string>
 </resources>
