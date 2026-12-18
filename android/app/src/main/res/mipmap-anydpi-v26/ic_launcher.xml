@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive icon (Android 8.0+). Without this file the OS auto-wraps the
+     legacy mipmap icon in a white-background adaptive icon on many launchers,
+     which is the "white space around the icon" users were seeing. Background
+     is the logo's own solid yellow, foreground is the artwork inset into the
+     mask-safe zone, so every launcher shape shows a full yellow icon with the
+     complete logo, never white. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>

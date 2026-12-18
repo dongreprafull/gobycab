@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches the solid-yellow background of the GoByCab logo artwork, so the
+         adaptive icon's background layer blends seamlessly with the foreground
+         art and no white space shows around the icon on any launcher shape
+         (circle, squircle, rounded square). -->
+    <color name="ic_launcher_background">#FFCC00</color>
+</resources>
