@@ -20,6 +20,7 @@ $success = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     requireLogin();
+    csrfVerify();
     $userId = currentUserId();
     $selectedSeatIds = array_map('intval', $_POST['seat_ids'] ?? []);
 
@@ -86,6 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php if ($error): ?><p class="error"><?= h($error) ?></p><?php endif; ?>
 
     <form method="post" id="seatForm">
+        <?= csrfField() ?>
         <div class="seat-map">
             <?php foreach ($seats as $seat): ?>
                 <label class="seat

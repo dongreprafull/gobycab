@@ -121,9 +121,10 @@ function userPublic(array $u): array {
     return [
         'id' => (int) $u['id'],
         'name' => $u['name'] ?: '',
-        'mobile' => $u['mobile'],
+        'mobile' => $u['mobile'] ?? null,
         'email' => $u['email'] ?? null,
+        'avatar_url' => $u['avatar_url'] ?? null,
         'is_admin' => !empty($u['is_admin']),
-        'profile_complete' => trim($u['name'] ?? '') !== '',
+        'profile_complete' => trim($u['name'] ?? '') !== '' && trim((string) ($u['mobile'] ?? '')) !== '',
     ];
 }

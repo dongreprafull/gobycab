@@ -17,7 +17,7 @@ $user = currentUser();
 
     <div class="nav-auth">
         <?php if ($user): ?>
-            <span class="nav-user">Hi, <?= h($user['name'] ?: $user['mobile']) ?></span>
+            <span class="nav-user">Hi, <?= h($user['name'] ?: ($user['mobile'] ?: ($user['email'] ?: 'there'))) ?></span>
             <a href="/public/logout.php" class="nav-btn nav-btn-ghost">Logout</a>
         <?php else: ?>
             <a href="/public/login.php" class="nav-btn nav-btn-login">

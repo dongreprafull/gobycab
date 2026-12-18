@@ -19,6 +19,7 @@ $dueAmount = pendingDueAmount($userId);
 $blockedForCancellations = isBlockedForCancellationsToday($userId);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blockedForDues && !$blockedForCancellations && $vehicles) {
+    csrfVerify();
     $vehicleId = (int) $_POST['vehicle_id'];
     $vehicle = null;
     foreach ($vehicles as $v) {
@@ -99,6 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blockedForDues && !$blockedForCan
     <?php else: ?>
         <?php if ($error): ?><p class="error"><?= h($error) ?></p><?php endif; ?>
         <form method="post">
+            <?= csrfField() ?>
             <label>Vehicle</label>
             <select name="vehicle_id" required>
                 <?php foreach ($vehicles as $v): ?>

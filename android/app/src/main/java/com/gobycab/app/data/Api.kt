@@ -23,11 +23,11 @@ import java.io.File
 import com.gobycab.app.BuildConfig
 
 interface GoByCabApi {
-    @POST("api/auth/send_otp.php")
-    suspend fun sendOtp(@Body body: OtpSendRequest): OtpSendResponse
+    @POST("api/auth/google_login.php")
+    suspend fun googleLogin(@Body body: GoogleLoginRequest): SocialLoginResponse
 
-    @POST("api/auth/verify_otp.php")
-    suspend fun verifyOtp(@Body body: OtpVerifyRequest): OtpVerifyResponse
+    @POST("api/auth/facebook_login.php")
+    suspend fun facebookLogin(@Body body: FacebookLoginRequest): SocialLoginResponse
 
     @POST("api/auth/complete_profile.php")
     suspend fun completeProfile(@Body body: CompleteProfileRequest): CompleteProfileResponse
@@ -71,16 +71,20 @@ interface GoByCabApi {
     @GET("api/vehicles/mine.php")
     suspend fun myVehicles(): MyVehiclesResponse
 
+    // Document parts are nullable: they're only sent (and only required by
+    // the backend) while admin vehicle-document verification is switched
+    // back on (see vehicleVerificationEnabled() server-side). Normally this
+    // call carries just the vehicle number/category/AC type.
     @Multipart
     @POST("api/vehicles/add.php")
     suspend fun addVehicle(
         @Part("vehicle_number") vehicleNumber: okhttp3.RequestBody,
         @Part("category_seats") categorySeats: okhttp3.RequestBody,
         @Part("ac_type") acType: okhttp3.RequestBody,
-        @Part permitDoc: MultipartBody.Part,
-        @Part rcDoc: MultipartBody.Part,
-        @Part dlDoc: MultipartBody.Part,
-        @Part vehiclePhoto: MultipartBody.Part,
+        @Part permitDoc: MultipartBody.Part? = null,
+        @Part rcDoc: MultipartBody.Part? = null,
+        @Part dlDoc: MultipartBody.Part? = null,
+        @Part vehiclePhoto: MultipartBody.Part? = null,
     ): AddVehicleResponse
 
     @GET("api/dues/mine.php")

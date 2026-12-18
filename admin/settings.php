@@ -15,6 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         setSetting('app_name', trim($_POST['app_name'] ?? 'GoByCab'));
         setSetting('support_email', trim($_POST['support_email'] ?? ''));
         setSetting('support_phone', trim($_POST['support_phone'] ?? ''));
+        setSetting('vehicle_verification_enabled', isset($_POST['vehicle_verification_enabled']) ? '1' : '0');
         $notice = 'App settings saved.'; $tab = 'app';
     } elseif ($do === 'save_notification_settings') {
         setSetting('notifications_email_enabled', isset($_POST['notifications_email_enabled']) ? '1' : '0');
@@ -52,15 +53,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare('DELETE FROM routes WHERE id = ?')->execute([(int) $_POST['id']]);
         $tab = 'routes';
     } elseif ($do === 'promote_admin') {
-        $mobile = trim($_POST['mobile'] ?? '');
+        $identifier = trim($_POST['identifier'] ?? '');
         $role = trim($_POST['admin_role'] ?? '');
-        $stmt = $pdo->prepare('UPDATE users SET is_admin = 1, admin_role = ? WHERE mobile = ?');
-        $stmt->execute([$role ?: null, $mobile]);
+        $stmt = $pdo->prepare('UPDATE users SET is_admin = 1, admin_role = ? WHERE mobile = ? OR email = ?');
+        $stmt->execute([$role ?: null, $identifier, $identifier]);
         if ($stmt->rowCount()) {
-            logAdminAction((int) $admin['id'], 'promote_admin', 'user', null, $mobile);
-            $notice = "Admin role granted to $mobile.";
+            logAdminAction((int) $admin['id'], 'promote_admin', 'user', null, $identifier);
+            $notice = "Admin role granted to $identifier. Ask them to set a password at /admin/set_password.php (setup key required) before they log in.";
         } else {
-            $notice = "No registered user found with mobile $mobile.";
+            $notice = "No registered user found with mobile/email $identifier.";
         }
         $tab = 'roles';
     } elseif ($do === 'demote_admin') {
@@ -79,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $categories = $pdo->query('SELECT * FROM vehicle_categories ORDER BY seats')->fetchAll();
 $cities = $pdo->query('SELECT * FROM cities ORDER BY name')->fetchAll();
 $routes = $pdo->query('SELECT * FROM routes ORDER BY from_city, to_city')->fetchAll();
-$admins = $pdo->query("SELECT id, name, mobile, admin_role, is_suspended FROM users WHERE is_admin = 1 ORDER BY id")->fetchAll();
+$admins = $pdo->query("SELECT id, name, mobile, email, admin_role, is_suspended FROM users WHERE is_admin = 1 ORDER BY id")->fetchAll();
 
 adminTop('Settings', 'settings');
 ?>
@@ -104,6 +105,9 @@ adminTop('Settings', 'settings');
         <input type="text" name="support_email" value="<?= h(getSetting('support_email', '')) ?>">
         <label>Support Phone</label>
         <input type="text" name="support_phone" value="<?= h(getSetting('support_phone', '')) ?>">
+        <hr>
+        <label><input type="checkbox" name="vehicle_verification_enabled" <?= vehicleVerificationEnabled() ? 'checked' : '' ?>> Require vehicle document upload + manual verification</label>
+        <p class="muted" style="font-size:12px;">OFF (default for now): vehicles are auto-approved with no document upload, so new operators can start posting rides immediately. Turn this ON once there's enough volume to justify manual document checks again.</p>
         <hr>
         <label><input type="checkbox" name="per_seat_charge_enabled" <?= perSeatChargeEnabled() ? 'checked' : '' ?>> Per-Seat Charge Feature Active</label>
         <label>Rate per seat (&#8377;)</label>
@@ -188,14 +192,14 @@ adminTop('Settings', 'settings');
 <?php else: ?>
     <form method="post" class="admin-filters">
         <input type="hidden" name="do" value="promote_admin">
-        <input type="text" name="mobile" placeholder="Mobile number of existing user" required style="width:200px;">
+        <input type="text" name="identifier" placeholder="Mobile or email of existing user" required style="width:220px;">
         <input type="text" name="admin_role" placeholder="Role label (e.g. Support, Super Admin)" style="width:220px;">
         <button type="submit">Grant Admin</button>
     </form>
     <table class="admin-table"><thead><tr><th>Name</th><th>Mobile</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>
     <?php foreach ($admins as $a): ?>
         <tr>
-            <td><?= h($a['name'] ?: '(no name)') ?></td><td><?= h($a['mobile']) ?></td>
+            <td><?= h($a['name'] ?: '(no name)') ?></td><td><?= h($a['mobile'] ?: '-') ?></td>
             <td><?= h($a['admin_role'] ?: '-') ?></td>
             <td><?= $a['is_suspended'] ? '<span class="pill pill-suspended">Suspended</span>' : '<span class="pill pill-approved">Active</span>' ?></td>
             <td>

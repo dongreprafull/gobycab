@@ -1,0 +1,16 @@
+# Uploaded files (vehicle docs, report photos) are untrusted user content.
+# Never let the server execute anything in here as a script, even if an
+# attacker somehow got a .php file past validation and into this folder.
+<FilesMatch "\.(php|phtml|php\d|phar|pl|py|cgi|sh)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+
+Options -Indexes -ExecCGI
+AddHandler cgi-script .php .phtml .php3 .pl .py .cgi .sh

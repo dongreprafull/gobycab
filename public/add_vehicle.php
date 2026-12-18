@@ -4,8 +4,10 @@ requireLogin();
 
 $error = '';
 $success = '';
+$docsRequired = vehicleVerificationEnabled();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrfVerify();
     $vehicleNumber = strtoupper(trim($_POST['vehicle_number'] ?? ''));
     $category = (int) ($_POST['category_seats'] ?? 0);
     $acType = $_POST['ac_type'] ?? '';
@@ -14,36 +16,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Valid car category chuno (4/6/7/8 seater).';
     } elseif (!in_array($acType, ['AC', 'NON_AC'], true)) {
         $error = 'AC ya Non-AC chuno.';
-    } elseif ($vehicleNumber === '') {
-        $error = 'Please enter the vehicle number.';
+    } elseif ($vehicleNumber === '' || !preg_match('/^[A-Z0-9]{6,12}$/', $vehicleNumber)) {
+        $error = 'Please enter a valid vehicle number (e.g. MH20AB1234).';
     } else {
-        $uploadDir = __DIR__ . '/../uploads/vehicles/';
-        $saved = [];
-        $required = ['permit_doc', 'rc_doc', 'dl_doc', 'vehicle_photo'];
+        $saved = ['permit_doc' => null, 'rc_doc' => null, 'dl_doc' => null, 'vehicle_photo' => null];
         $ok = true;
-        foreach ($required as $field) {
-            if (empty($_FILES[$field]['tmp_name']) || $_FILES[$field]['error'] !== UPLOAD_ERR_OK) {
-                $ok = false;
-                break;
+
+        if ($docsRequired) {
+            $uploadDir = __DIR__ . '/../uploads/vehicles/';
+            $required = ['permit_doc', 'rc_doc', 'dl_doc', 'vehicle_photo'];
+            foreach ($required as $field) {
+                if (empty($_FILES[$field]['tmp_name']) || $_FILES[$field]['error'] !== UPLOAD_ERR_OK) {
+                    $ok = false;
+                    break;
+                }
+                $tmp = $_FILES[$field]['tmp_name'];
+                $mime = function_exists('mime_content_type') ? mime_content_type($tmp) : null;
+                $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'application/pdf' => 'pdf'];
+                if (!$mime || !isset($allowed[$mime])) { $ok = false; break; }
+                $fname = bin2hex(random_bytes(16)) . '.' . $allowed[$mime];
+                move_uploaded_file($tmp, $uploadDir . $fname);
+                $saved[$field] = 'uploads/vehicles/' . $fname;
             }
-            $ext = pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION);
-            $fname = uniqid($field . '_', true) . '.' . preg_replace('/[^a-zA-Z0-9]/', '', $ext);
-            move_uploaded_file($_FILES[$field]['tmp_name'], $uploadDir . $fname);
-            $saved[$field] = 'uploads/vehicles/' . $fname;
+            if (!$ok) $error = 'Permit, RC, DL and vehicle photo are all required (valid JPG/PNG/PDF).';
         }
 
-        if (!$ok) {
-            $error = 'Permit, RC, DL and vehicle photo are all required.';
-        } else {
+        if ($error === '') {
+            $status = $docsRequired ? 'pending' : 'approved';
             $stmt = $pdo->prepare(
-                'INSERT INTO vehicles (user_id, vehicle_number, category_seats, ac_type, permit_doc_path, rc_doc_path, dl_doc_path, vehicle_photo_path)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO vehicles (user_id, vehicle_number, category_seats, ac_type, permit_doc_path, rc_doc_path, dl_doc_path, vehicle_photo_path, status, reviewed_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ' . ($docsRequired ? 'NULL' : 'NOW()') . ')'
             );
             $stmt->execute([
                 currentUserId(), $vehicleNumber, $category, $acType,
-                $saved['permit_doc'], $saved['rc_doc'], $saved['dl_doc'], $saved['vehicle_photo'],
+                $saved['permit_doc'], $saved['rc_doc'], $saved['dl_doc'], $saved['vehicle_photo'], $status,
             ]);
-            $success = 'Vehicle submitted. "Post a Ride" will unlock once the admin verifies it.';
+
+            if (!$docsRequired) {
+                $pdo->prepare('UPDATE users SET can_post_rides = 1 WHERE id = ?')->execute([currentUserId()]);
+                $success = 'Vehicle added! You can post a ride right away.';
+            } else {
+                $success = 'Vehicle submitted. "Post a Ride" will unlock once the admin verifies it.';
+            }
         }
     }
 }
@@ -55,10 +69,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <?php include __DIR__ . '/_nav.php'; ?>
 <div class="card">
     <h1>Tourist Vehicle Register Karo</h1>
-    <p class="muted">Approval ke baad hi aap ride post kar sakte hain. Private (non-tourist-permit) vehicle allowed nahi hai.</p>
+    <p class="muted">Private (non-tourist-permit) vehicle allowed nahi hai.
+        <?= $docsRequired ? 'Approval ke baad hi aap ride post kar sakte hain.' : 'Register karte hi aap turant ride post kar sakte hain.' ?></p>
     <?php if ($error): ?><p class="error"><?= h($error) ?></p><?php endif; ?>
     <?php if ($success): ?><p class="success"><?= h($success) ?></p><?php endif; ?>
-    <form method="post" enctype="multipart/form-data">
+    <form method="post" <?= $docsRequired ? 'enctype="multipart/form-data"' : '' ?>>
+        <?= csrfField() ?>
         <label>Vehicle number</label>
         <input type="text" name="vehicle_number" placeholder="MH20AB1234" required>
 
@@ -78,19 +94,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <option value="NON_AC">Non-AC</option>
         </select>
 
-        <label>Tourist Permit Certificate (RTO)</label>
-        <input type="file" name="permit_doc" required>
+        <?php if ($docsRequired): ?>
+            <label>Tourist Permit Certificate (RTO)</label>
+            <input type="file" name="permit_doc" accept="image/jpeg,image/png,application/pdf" required>
 
-        <label>RC (Registration Certificate)</label>
-        <input type="file" name="rc_doc" required>
+            <label>RC (Registration Certificate)</label>
+            <input type="file" name="rc_doc" accept="image/jpeg,image/png,application/pdf" required>
 
-        <label>Driving License</label>
-        <input type="file" name="dl_doc" required>
+            <label>Driving License</label>
+            <input type="file" name="dl_doc" accept="image/jpeg,image/png,application/pdf" required>
 
-        <label>Vehicle Photo (number plate visible)</label>
-        <input type="file" name="vehicle_photo" required>
+            <label>Vehicle Photo (number plate visible)</label>
+            <input type="file" name="vehicle_photo" accept="image/jpeg,image/png" required>
 
-        <button type="submit">Submit for Verification</button>
+            <button type="submit">Submit for Verification</button>
+        <?php else: ?>
+            <button type="submit">Add Vehicle</button>
+        <?php endif; ?>
     </form>
 </div>
 </body>

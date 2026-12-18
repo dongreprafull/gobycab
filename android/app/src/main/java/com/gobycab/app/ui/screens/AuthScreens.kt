@@ -39,10 +39,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.app.Activity
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialException
+import com.facebook.CallbackManager
+import com.facebook.FacebookCallback
+import com.facebook.FacebookException
+import com.facebook.login.LoginManager
+import com.facebook.login.LoginResult
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.gobycab.app.BuildConfig
+import com.gobycab.app.auth.FacebookAuthManager
 import com.gobycab.app.data.ApiClient
 import com.gobycab.app.data.CompleteProfileRequest
-import com.gobycab.app.data.OtpSendRequest
-import com.gobycab.app.data.OtpVerifyRequest
+import com.gobycab.app.data.FacebookLoginRequest
+import com.gobycab.app.data.GoogleLoginRequest
 import com.gobycab.app.data.Session
 import com.gobycab.app.data.safeApiCall
 import com.gobycab.app.ui.components.PrimaryButton
@@ -141,21 +155,80 @@ private fun RoleCard(title: String, subtitle: String, icon: androidx.compose.ui.
 @Composable
 fun LoginScreen(session: Session, onLoggedIn: (needsProfile: Boolean) -> Unit) {
     val context = LocalContext.current
+    val activity = context as? Activity
     val api = remember { ApiClient.get(context, session) }
     val scope = rememberCoroutineScope()
+    val credentialManager = remember { CredentialManager.create(context) }
 
-    var step by remember { mutableStateOf("mobile") } // mobile | otp
-    var mobile by remember { mutableStateOf("") }
-    var otp by remember { mutableStateOf("") }
-    var devOtp by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
+
+    fun finishLogin(token: String?, user: com.gobycab.app.data.User?, fallbackError: String?) {
+        loading = false
+        if (token != null && user != null) {
+            scope.launch {
+                session.save(token, user)
+                onLoggedIn(!user.profile_complete)
+            }
+        } else {
+            error = fallbackError ?: "Login failed, please try again."
+        }
+    }
+
+    fun signInWithGoogle() {
+        if (activity == null) return
+        error = null
+        loading = true
+        val googleIdOption = GetGoogleIdOption.Builder()
+            .setFilterByAuthorizedAccounts(false)
+            .setServerClientId(BuildConfig.GOOGLE_WEB_CLIENT_ID)
+            .build()
+        val request = GetCredentialRequest.Builder().addCredentialOption(googleIdOption).build()
+        scope.launch {
+            try {
+                val result = credentialManager.getCredential(activity, request)
+                val credential = result.credential
+                if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                    val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+                    val apiResult = safeApiCall { api.googleLogin(GoogleLoginRequest(idToken)) }
+                    apiResult.onSuccess { finishLogin(it.token, it.user, it.error) }
+                        .onFailure { loading = false; error = it.message }
+                } else {
+                    loading = false
+                    error = "Unexpected credential type from Google."
+                }
+            } catch (e: GetCredentialException) {
+                loading = false
+                error = "Google sign-in was cancelled or failed."
+            }
+        }
+    }
+
+    fun signInWithFacebook() {
+        if (activity == null) return
+        error = null
+        loading = true
+        val callbackManager: CallbackManager = FacebookAuthManager.callbackManager
+        LoginManager.getInstance().registerCallback(callbackManager, object : FacebookCallback<LoginResult> {
+            override fun onSuccess(result: LoginResult) {
+                val accessToken = result.accessToken.token
+                scope.launch {
+                    val apiResult = safeApiCall { api.facebookLogin(FacebookLoginRequest(accessToken)) }
+                    apiResult.onSuccess { finishLogin(it.token, it.user, it.error) }
+                        .onFailure { loading = false; error = it.message }
+                }
+            }
+            override fun onCancel() { loading = false }
+            override fun onError(error2: FacebookException) { loading = false; error = "Facebook sign-in failed." }
+        })
+        LoginManager.getInstance().logIn(activity, callbackManager, listOf("email", "public_profile"))
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(GbcBg).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text("Login", color = GbcTextDark, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
             Text(
-                if (step == "mobile") "Enter your mobile number to continue" else "Enter OTP sent to +91 $mobile",
+                "Continue with Google or Facebook to post a ride or book a seat.",
                 color = GbcMuted, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp, bottom = 20.dp)
             )
 
@@ -163,66 +236,9 @@ fun LoginScreen(session: Session, onLoggedIn: (needsProfile: Boolean) -> Unit) {
                 Text(error ?: "", color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 10.dp))
             }
 
-            if (step == "mobile") {
-                OutlinedTextField(
-                    value = mobile,
-                    onValueChange = { if (it.length <= 10) mobile = it.filter { c -> c.isDigit() } },
-                    label = { Text("Mobile number") },
-                    singleLine = true,
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
-                    colors = fieldColors(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(18.dp))
-                PrimaryButton("Get OTP", loading = loading, onClick = {
-                    error = null
-                    if (!mobile.matches(Regex("^[6-9]\\d{9}$"))) {
-                        error = "Please enter a valid 10-digit mobile number."
-                        return@PrimaryButton
-                    }
-                    loading = true
-                    scope.launch {
-                        val result = safeApiCall { api.sendOtp(OtpSendRequest(mobile)) }
-                        loading = false
-                        result.onSuccess {
-                            devOtp = it.dev_otp
-                            step = "otp"
-                        }.onFailure { error = it.message }
-                    }
-                })
-            } else {
-                OutlinedTextField(
-                    value = otp,
-                    onValueChange = { if (it.length <= 6) otp = it.filter { c -> c.isDigit() } },
-                    label = { Text("OTP") },
-                    singleLine = true,
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
-                    colors = fieldColors(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (devOtp != null) {
-                    Text("DEV MODE — OTP: $devOtp", color = GbcTextDark, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-                }
-                Spacer(Modifier.height(18.dp))
-                PrimaryButton("Verify & Continue", loading = loading, onClick = {
-                    error = null
-                    loading = true
-                    scope.launch {
-                        val result = safeApiCall { api.verifyOtp(OtpVerifyRequest(mobile, otp)) }
-                        loading = false
-                        result.onSuccess { resp ->
-                            if (resp.token != null && resp.user != null) {
-                                scope.launch {
-                                    session.save(resp.token, resp.user)
-                                    onLoggedIn(!resp.user.profile_complete)
-                                }
-                            } else {
-                                error = resp.error ?: "Incorrect or expired OTP."
-                            }
-                        }.onFailure { error = it.message }
-                    }
-                })
-            }
+            PrimaryButton("Continue with Google", loading = loading, onClick = { signInWithGoogle() })
+            Spacer(Modifier.height(12.dp))
+            PrimaryButton("Continue with Facebook", loading = loading, onClick = { signInWithFacebook() })
         }
     }
 }
@@ -233,24 +249,36 @@ fun CompleteProfileScreen(session: Session, onDone: () -> Unit) {
     val api = remember { ApiClient.get(context, session) }
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
+    var mobile by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize().background(GbcBg).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text("Complete your profile", color = GbcTextDark, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(18.dp))
+            Text(
+                "Your mobile number so a driver/passenger can contact you.",
+                color = GbcMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+            )
             if (error != null) Text(error ?: "", color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 10.dp))
             OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Full name") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))
-            OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email (optional)") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                value = mobile,
+                onValueChange = { if (it.length <= 10) mobile = it.filter { c -> c.isDigit() } },
+                label = { Text("Mobile number") },
+                singleLine = true,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
+                colors = fieldColors(),
+                modifier = Modifier.fillMaxWidth(),
+            )
             Spacer(Modifier.height(18.dp))
             PrimaryButton("Save & Continue", loading = loading, onClick = {
                 if (name.isBlank()) { error = "Name is required."; return@PrimaryButton }
+                if (!mobile.matches(Regex("^[6-9]\\d{9}$"))) { error = "Please enter a valid 10-digit mobile number."; return@PrimaryButton }
                 loading = true
                 scope.launch {
-                    val result = safeApiCall { api.completeProfile(CompleteProfileRequest(name, email.ifBlank { null })) }
+                    val result = safeApiCall { api.completeProfile(CompleteProfileRequest(name, mobile)) }
                     loading = false
                     result.onSuccess {
                         if (it.user != null) {

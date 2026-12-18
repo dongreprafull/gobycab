@@ -1,0 +1,35 @@
+# GoByCab -- root .htaccess: security headers, HTTPS, and blocking direct
+# access to files/folders that should never be served to a browser.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Force HTTPS (Hostinger terminates TLS at the edge and forwards this header).
+    RewriteCond %{HTTPS} off
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(self), camera=(), microphone=()"
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    # Allow our own assets/scripts plus the third parties this app actually
+    # calls (Google/Facebook login, OSM map tiles/Nominatim).
+    Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: https://*.tile.openstreetmap.org https://platform-lookaside.fbsbx.com https://*.googleusercontent.com; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://nominatim.openstreetmap.org; frame-ancestors 'self'"
+    Header unset X-Powered-By
+</IfModule>
+
+# Never serve PHP's own include files, SQL dumps, config, or VCS metadata
+# directly -- they're only meant to be require()'d by the app itself.
+<FilesMatch "\.(sql|md|lock|log|env)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteRule ^(includes|sql|android|\.github|\.git)(/|$) - [F,L]
+</IfModule>
+
+Options -Indexes
+ServerSignature Off

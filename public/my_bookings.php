@@ -5,6 +5,7 @@ $userId = currentUserId();
 $notice = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrfVerify();
     $action = $_POST['action'] ?? '';
     $bookingId = (int) ($_POST['booking_id'] ?? 0);
 
@@ -114,22 +115,26 @@ $myBookings = $stmt->fetchAll();
                     <?php endif; ?>
                     <?php if ($b['status'] === 'pending'): ?>
                         <form method="post" class="inline-form">
+                            <?= csrfField() ?>
                             <input type="hidden" name="booking_id" value="<?= $b['id'] ?>">
                             <button name="action" value="accept">Accept</button>
                             <button name="action" value="reject">Reject</button>
                         </form>
                     <?php elseif ($b['status'] === 'accepted'): ?>
                         <form method="post" class="inline-form">
+                            <?= csrfField() ?>
                             <input type="hidden" name="booking_id" value="<?= $b['id'] ?>">
                             <button name="action" value="complete">Mark Completed</button>
                         </form>
                         <form method="post" class="inline-form">
+                            <?= csrfField() ?>
                             <input type="hidden" name="booking_id" value="<?= $b['id'] ?>">
                             <input type="text" name="reason" placeholder="Cancel reason" required>
                             <button name="action" value="cancel">Cancel</button>
                         </form>
                     <?php elseif ($b['status'] === 'completed'): ?>
                         <form method="post" class="inline-form">
+                            <?= csrfField() ?>
                             <input type="hidden" name="booking_id" value="<?= $b['id'] ?>">
                             <select name="rating"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select>
                             <input type="text" name="comment" placeholder="Comment (optional)">
@@ -156,12 +161,14 @@ $myBookings = $stmt->fetchAll();
 
             <?php if (in_array($b['status'], ['pending', 'accepted'], true)): ?>
                 <form method="post" class="inline-form">
+                    <?= csrfField() ?>
                     <input type="hidden" name="booking_id" value="<?= $b['id'] ?>">
                     <input type="text" name="reason" placeholder="Cancel reason" required>
                     <button name="action" value="cancel">Cancel</button>
                 </form>
             <?php elseif ($b['status'] === 'completed'): ?>
                 <form method="post" class="inline-form">
+                    <?= csrfField() ?>
                     <input type="hidden" name="booking_id" value="<?= $b['id'] ?>">
                     <select name="rating"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select>
                     <input type="text" name="comment" placeholder="Comment (optional)">

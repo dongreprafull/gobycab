@@ -329,3 +329,32 @@ INSERT INTO settings (setting_key, setting_value) VALUES
     ('notifications_email_enabled', '1'),
     ('verification_requirements', 'Tourist Permit Certificate (RTO issued), RC (Registration Certificate), Driving License, clear vehicle photo. All 4 are mandatory before a vehicle can be approved.')
     ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value);
+
+-- ---------------------------------------------------------------
+-- Dec 2026: mobile+OTP login replaced with Google/Facebook login;
+-- vehicle document verification switched off by default (feature
+-- flag). See sql/migration_2026_12_oauth_security.sql for the
+-- idempotent ALTERs applied to any already-live database.
+-- ---------------------------------------------------------------
+ALTER TABLE users
+    MODIFY mobile VARCHAR(15) NULL,
+    ADD COLUMN google_id VARCHAR(64) NULL UNIQUE,
+    ADD COLUMN facebook_id VARCHAR(64) NULL UNIQUE,
+    ADD COLUMN avatar_url VARCHAR(500) NULL;
+
+ALTER TABLE vehicles
+    MODIFY permit_doc_path VARCHAR(255) NULL,
+    MODIFY rc_doc_path VARCHAR(255) NULL,
+    MODIFY dl_doc_path VARCHAR(255) NULL,
+    MODIFY vehicle_photo_path VARCHAR(255) NULL;
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+    rl_key VARCHAR(190) PRIMARY KEY,
+    attempts INT UNSIGNED NOT NULL DEFAULT 1,
+    window_start DATETIME NOT NULL,
+    locked_until DATETIME NULL
+) ENGINE=InnoDB;
+
+INSERT INTO settings (setting_key, setting_value) VALUES
+    ('vehicle_verification_enabled', '0')
+    ON DUPLICATE KEY UPDATE setting_key = setting_key;

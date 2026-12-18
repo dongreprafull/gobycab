@@ -13,9 +13,17 @@ android {
         targetSdk = 36
         versionCode = 4
         versionName = "2.2"
-        // Prafull's own domain (dailysocially.com subdomain) -- swap later for
-        // the final production domain, no other code change needed.
-        buildConfigField("String", "BASE_URL", "\"https://gobycab.dailysocially.com/\"")
+        // Production domain.
+        buildConfigField("String", "BASE_URL", "\"https://gobycab.in/\"")
+
+        // Google OAuth "Web application" client ID (NOT the Android client ID).
+        // Google's documented pattern: request an ID token for this same Web
+        // client ID from the Android app via Credential Manager, and verify
+        // it server-side -- that's what includes/oauth.php does. Create one
+        // at https://console.cloud.google.com/apis/credentials and paste it
+        // here (fine to keep in source -- client IDs aren't secret; only the
+        // client SECRET, which lives server-side only, must stay private).
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"PUT_YOUR_GOOGLE_WEB_CLIENT_ID_HERE\"")
     }
 
     // Play Store release signing. Reads from environment variables only -- the
@@ -94,4 +102,12 @@ dependencies {
     // Device GPS location for the "Use current location" buttons.
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
+
+    // Google Sign-In (modern Credential Manager API) -- replaces mobile+OTP login.
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+
+    // Facebook Login SDK.
+    implementation("com.facebook.android:facebook-login:17.0.1")
 }

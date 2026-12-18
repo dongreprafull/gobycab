@@ -1,19 +1,18 @@
 package com.gobycab.app.data
 
-data class OtpSendRequest(val mobile: String)
-data class OtpSendResponse(val ok: Boolean, val dev_otp: String? = null, val error: String? = null)
+data class GoogleLoginRequest(val id_token: String)
+data class FacebookLoginRequest(val access_token: String)
+data class SocialLoginResponse(val ok: Boolean, val token: String? = null, val user: User? = null, val error: String? = null)
 
-data class OtpVerifyRequest(val mobile: String, val otp: String)
-data class OtpVerifyResponse(val ok: Boolean, val token: String? = null, val user: User? = null, val error: String? = null)
-
-data class CompleteProfileRequest(val name: String, val email: String?)
+data class CompleteProfileRequest(val name: String, val mobile: String)
 data class CompleteProfileResponse(val ok: Boolean, val user: User? = null, val error: String? = null)
 
 data class User(
     val id: Int,
     val name: String,
-    val mobile: String,
+    val mobile: String?,
     val email: String?,
+    val avatar_url: String? = null,
     val is_admin: Boolean,
     val profile_complete: Boolean,
 )

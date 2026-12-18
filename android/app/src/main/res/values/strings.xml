@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">GoByCab</string>
+
+    <!-- Facebook Login SDK config. Create an app at
+         https://developers.facebook.com, enable Facebook Login, add this
+         app's package name + key hash, then paste the values below.
+         facebook_client_token is from Settings -> Advanced -> Client Token. -->
+    <string name="facebook_app_id">PUT_YOUR_FACEBOOK_APP_ID_HERE</string>
+    <string name="facebook_client_token">PUT_YOUR_FACEBOOK_CLIENT_TOKEN_HERE</string>
+    <string name="fb_login_protocol_scheme">fbPUT_YOUR_FACEBOOK_APP_ID_HERE</string>
 </resources>

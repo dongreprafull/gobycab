@@ -5,6 +5,7 @@ $userId = currentUserId();
 $notice = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'pay_stub') {
+    csrfVerify();
     // TODO: integrate a real payment method here (UPI/wallet) once that
     // open question in the workflow doc is decided. For now this just
     // marks the due as cleared so the "unlock next ride" rule can be tested.
@@ -41,6 +42,7 @@ $totalDue = pendingDueAmount($userId);
             &mdash; status: <strong><?= h($d['status']) ?></strong>
             <?php if ($d['status'] === 'due'): ?>
                 <form method="post" class="inline-form">
+                    <?= csrfField() ?>
                     <input type="hidden" name="due_id" value="<?= $d['id'] ?>">
                     <button name="action" value="pay_stub">Clear Due (payment TBD)</button>
                 </form>

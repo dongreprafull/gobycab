@@ -1,62 +1,46 @@
 <?php
 require_once __DIR__ . '/../includes/functions.php';
 
-// Separate admin login -- same OTP mechanism as the main site, but it never
-// auto-registers a new account and only lets an is_admin=1 account in.
+// Admin login is intentionally separate from the Google/Facebook login used
+// by ordinary users: it's a small, trusted group, and a password (not a
+// third-party account) keeps it under GoByCab's own control. It's rate
+// limited and lockout-protected below.
 if (currentUserId()) {
     $u = currentUser();
     if ($u && $u['is_admin'] && !$u['is_suspended']) redirect('/admin/index.php');
 }
 
-$step = $_GET['step'] ?? 'mobile';
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (isset($_POST['mobile']) && !isset($_POST['otp'])) {
-        $mobile = trim($_POST['mobile']);
-        if (!preg_match('/^[6-9]\d{9}$/', $mobile)) {
-            $error = 'Please enter a valid 10-digit mobile number.';
-        } else {
-            $stmt = $pdo->prepare('SELECT id FROM users WHERE mobile = ? AND is_admin = 1');
-            $stmt->execute([$mobile]);
-            if (!$stmt->fetch()) {
-                $error = 'This mobile number is not linked to any admin account.';
-            } else {
-                $otp = (string) random_int(100000, 999999);
-                $pdo->prepare('INSERT INTO otp_requests (mobile, otp_code, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE))')
-                    ->execute([$mobile, $otp]);
-                $_SESSION['admin_pending_mobile'] = $mobile;
-                $_SESSION['admin_dev_otp_preview'] = $otp;
-                $step = 'otp';
-            }
-        }
-    } elseif (isset($_POST['otp'])) {
-        $mobile = $_SESSION['admin_pending_mobile'] ?? '';
-        $otp = trim($_POST['otp']);
-        $stmt = $pdo->prepare(
-            "SELECT * FROM otp_requests WHERE mobile = ? AND otp_code = ? AND verified = 0
-             AND expires_at >= NOW() ORDER BY id DESC LIMIT 1"
-        );
-        $stmt->execute([$mobile, $otp]);
-        $row = $stmt->fetch();
+    csrfVerify();
+    $identifier = trim($_POST['identifier'] ?? '');
+    $password = (string) ($_POST['password'] ?? '');
+    $ip = clientIp();
 
-        if (!$row) {
-            $error = 'Incorrect or expired OTP.';
-            $step = 'otp';
+    // Two independent brake pedals: per-IP (stops a scripted attack from
+    // anywhere) and per-account (stops distributed attempts at one admin).
+    $ipOk = rateLimitCheck('admin_login_ip', $ip, 20, 900, 900);
+    $acctOk = $identifier === '' ? true : rateLimitCheck('admin_login_acct', strtolower($identifier), 6, 900, 900);
+
+    if (!$ipOk || !$acctOk) {
+        $error = 'Too many failed attempts. Please wait 15 minutes and try again.';
+    } elseif ($identifier === '' || $password === '') {
+        $error = 'Please enter your admin email/mobile and password.';
+    } else {
+        $stmt = $pdo->prepare('SELECT * FROM users WHERE is_admin = 1 AND (email = ? OR mobile = ?) LIMIT 1');
+        $stmt->execute([$identifier, $identifier]);
+        $admin = $stmt->fetch();
+
+        if (!$admin || empty($admin['password_hash']) || !password_verify($password, $admin['password_hash'])) {
+            $error = 'Incorrect email/mobile or password.';
+        } elseif (!empty($admin['is_suspended'])) {
+            $error = 'This admin account is suspended.';
         } else {
-            $pdo->prepare('UPDATE otp_requests SET verified = 1 WHERE id = ?')->execute([$row['id']]);
-            $stmt = $pdo->prepare('SELECT * FROM users WHERE mobile = ? AND is_admin = 1');
-            $stmt->execute([$mobile]);
-            $admin = $stmt->fetch();
-            if (!$admin) {
-                $error = 'Admin account not found.';
-            } elseif ($admin['is_suspended']) {
-                $error = 'This admin account is suspended.';
-            } else {
-                $_SESSION['user_id'] = (int) $admin['id'];
-                unset($_SESSION['admin_pending_mobile'], $_SESSION['admin_dev_otp_preview']);
-                redirect('/admin/index.php');
-            }
+            rateLimitReset('admin_login_ip', $ip);
+            rateLimitReset('admin_login_acct', strtolower($identifier));
+            establishSession((int) $admin['id']);
+            redirect('/admin/index.php');
         }
     }
 }
@@ -75,22 +59,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <?php if ($error): ?><p class="error"><?= h($error) ?></p><?php endif; ?>
 
-    <?php if ($step === 'mobile'): ?>
-        <form method="post">
-            <label>Admin mobile number</label>
-            <input type="tel" name="mobile" maxlength="10" placeholder="10-digit mobile" required>
-            <button type="submit">Send OTP</button>
-        </form>
-    <?php else: ?>
-        <form method="post">
-            <label>Enter OTP sent to <?= h($_SESSION['admin_pending_mobile'] ?? '') ?></label>
-            <input type="text" name="otp" maxlength="6" required>
-            <button type="submit">Verify & Login</button>
-        </form>
-        <?php if (!empty($_SESSION['admin_dev_otp_preview'])): ?>
-            <p class="dev-note">DEV MODE (no SMS gateway yet) — OTP: <strong><?= h($_SESSION['admin_dev_otp_preview']) ?></strong></p>
-        <?php endif; ?>
-    <?php endif; ?>
+    <form method="post">
+        <?= csrfField() ?>
+        <label>Admin email or mobile</label>
+        <input type="text" name="identifier" required autofocus>
+        <label>Password</label>
+        <input type="password" name="password" required>
+        <button type="submit">Login</button>
+    </form>
 </div>
 </body>
 </html>

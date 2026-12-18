@@ -2,16 +2,29 @@
 require_once __DIR__ . '/../includes/functions.php';
 requireLogin();
 
+$user = currentUser();
 $error = '';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrfVerify();
     $name = trim($_POST['name'] ?? '');
-    $email = trim($_POST['email'] ?? '');
+    $mobile = trim($_POST['mobile'] ?? '');
+
     if ($name === '') {
         $error = 'Name is required.';
+    } elseif (!preg_match('/^[6-9]\d{9}$/', $mobile)) {
+        $error = 'Please enter a valid 10-digit mobile number (used so a driver/passenger can contact you).';
     } else {
-        $stmt = $pdo->prepare('UPDATE users SET name = ?, email = ? WHERE id = ?');
-        $stmt->execute([$name, $email ?: null, currentUserId()]);
-        redirect('/public/index.php');
+        // Someone else may already have this number on their account.
+        $dupe = $pdo->prepare('SELECT id FROM users WHERE mobile = ? AND id != ?');
+        $dupe->execute([$mobile, currentUserId()]);
+        if ($dupe->fetch()) {
+            $error = 'This mobile number is already linked to another GoByCab account.';
+        } else {
+            $stmt = $pdo->prepare('UPDATE users SET name = ?, mobile = ? WHERE id = ?');
+            $stmt->execute([$name, $mobile, currentUserId()]);
+            redirect('/public/index.php');
+        }
     }
 }
 ?>
@@ -21,12 +34,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body>
 <div class="card auth-card">
     <h1>Profile complete karo</h1>
+    <p class="muted">Bas ek aakhri step &mdash; aapka mobile number taaki driver/passenger aapse contact kar sake.</p>
     <?php if ($error): ?><p class="error"><?= h($error) ?></p><?php endif; ?>
     <form method="post">
+        <?= csrfField() ?>
         <label>Pura naam</label>
-        <input type="text" name="name" required>
-        <label>Email (optional)</label>
-        <input type="email" name="email">
+        <input type="text" name="name" value="<?= h($user['name'] ?? '') ?>" required>
+        <label>Mobile number</label>
+        <input type="tel" name="mobile" maxlength="10" placeholder="10-digit mobile" value="<?= h($user['mobile'] ?? '') ?>" required>
         <button type="submit">Save & Continue</button>
     </form>
 </div>

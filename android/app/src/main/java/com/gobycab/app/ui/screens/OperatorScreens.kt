@@ -46,7 +46,6 @@ import com.gobycab.app.data.CreateRideRequest
 import com.gobycab.app.data.PayStubRequest
 import com.gobycab.app.data.Session
 import com.gobycab.app.data.Vehicle
-import com.gobycab.app.data.filePart
 import com.gobycab.app.data.safeApiCall
 import com.gobycab.app.data.textPart
 import com.gobycab.app.ui.components.EmptyState
@@ -71,21 +70,16 @@ fun AddVehicleScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
     var acType by remember { mutableStateOf("AC") }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
-    val docs = remember { mutableStateOf(mapOf<String, java.io.File?>("permit_doc" to null, "rc_doc" to null, "dl_doc" to null, "vehicle_photo" to null)) }
 
-    @Composable
-    fun pickFileLauncher(key: String): () -> Unit = com.gobycab.app.ui.components.rememberImagePicker { file ->
-        docs.value = docs.value.toMutableMap().apply { put(key, file) }
-    }
-    val pickPermit = pickFileLauncher("permit_doc")
-    val pickRc = pickFileLauncher("rc_doc")
-    val pickDl = pickFileLauncher("dl_doc")
-    val pickPhoto = pickFileLauncher("vehicle_photo")
-
+    // Document upload + manual admin verification is switched off for now
+    // (see vehicleVerificationEnabled() server-side) -- a vehicle is
+    // auto-approved as soon as it's added, no documents needed. If that
+    // flag is ever turned back on, this screen will need its doc pickers
+    // restored (git history has the previous version).
     Column(modifier = Modifier.fillMaxSize().background(GbcBg)) {
         TopBarRow("Register Vehicle", onBack)
         Column(Modifier.padding(20.dp)) {
-            Text("Register your tourist-permit vehicle. You can post rides once it's approved by the admin.", color = GbcMuted, fontSize = 13.sp)
+            Text("Register your tourist-permit vehicle. You can post rides right away.", color = GbcMuted, fontSize = 13.sp)
             Spacer(Modifier.height(16.dp))
             OutlinedTextField(value = vehicleNumber, onValueChange = { vehicleNumber = it.uppercase() }, label = { Text("Vehicle number") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
@@ -101,27 +95,17 @@ fun AddVehicleScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
                 ChoiceChip("AC", acType == "AC") { acType = "AC" }
                 ChoiceChip("Non-AC", acType == "NON_AC") { acType = "NON_AC" }
             }
-            Spacer(Modifier.height(14.dp))
-            DocPickRow("Tourist Permit Certificate", docs.value["permit_doc"] != null) { pickPermit() }
-            DocPickRow("RC (Registration Certificate)", docs.value["rc_doc"] != null) { pickRc() }
-            DocPickRow("Driving License", docs.value["dl_doc"] != null) { pickDl() }
-            DocPickRow("Vehicle Photo", docs.value["vehicle_photo"] != null) { pickPhoto() }
             Spacer(Modifier.height(16.dp))
             if (error != null) Text(error ?: "", color = MaterialTheme.colorScheme.error)
-            PrimaryButton("Submit for Verification", loading = loading, onClick = {
-                val d = docs.value
-                if (vehicleNumber.isBlank() || d.values.any { it == null }) {
-                    error = "Vehicle number and all documents are required."
+            PrimaryButton("Add Vehicle", loading = loading, onClick = {
+                if (vehicleNumber.isBlank()) {
+                    error = "Vehicle number is required."
                     return@PrimaryButton
                 }
                 loading = true
                 scope.launch {
                     val result = safeApiCall {
-                        api.addVehicle(
-                            textPart(vehicleNumber), textPart(category.toString()), textPart(acType),
-                            filePart("permit_doc", d["permit_doc"]!!), filePart("rc_doc", d["rc_doc"]!!),
-                            filePart("dl_doc", d["dl_doc"]!!), filePart("vehicle_photo", d["vehicle_photo"]!!),
-                        )
+                        api.addVehicle(textPart(vehicleNumber), textPart(category.toString()), textPart(acType))
                     }
                     loading = false
                     result.onSuccess { onDone() }.onFailure { error = it.message }
@@ -140,22 +124,6 @@ private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Text(label, color = if (selected) GbcBlack else GbcTextDark, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-    }
-}
-
-@Composable
-private fun DocPickRow(label: String, done: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .background(GbcSurface, RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(label, color = GbcTextDark, fontSize = 13.sp)
-        Text(if (done) "Uploaded ✓" else "Upload", color = if (done) com.gobycab.app.ui.theme.GbcGreen else GbcYellow, fontWeight = FontWeight.Bold, fontSize = 12.sp)
     }
 }
 

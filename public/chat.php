@@ -52,6 +52,7 @@ $otherName = $isDriver ? ($booking['passenger_name'] ?: $booking['passenger_mobi
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrfVerify();
     $action = $_POST['action'] ?? '';
 
     if ($action === 'send') {
@@ -116,6 +117,7 @@ $otherMobile = $phoneStatus === 'approved' ? ($isDriver ? $booking['passenger_mo
         <div class="card notice">
             <p>The other user has requested your phone number.</p>
             <form method="post" class="inline-form">
+                <?= csrfField() ?>
                 <input type="hidden" name="action" value="respond_phone">
                 <button name="approve" value="1">Approve</button>
                 <button name="approve" value="0">Decline</button>
@@ -125,6 +127,7 @@ $otherMobile = $phoneStatus === 'approved' ? ($isDriver ? $booking['passenger_mo
         <p class="muted">Phone number request sent, waiting for approval.</p>
     <?php else: ?>
         <form method="post" class="inline-form">
+            <?= csrfField() ?>
             <input type="hidden" name="action" value="request_phone">
             <button type="submit">Request Phone Number</button>
         </form>
@@ -153,6 +156,7 @@ $otherMobile = $phoneStatus === 'approved' ? ($isDriver ? $booking['passenger_mo
     </div>
 
     <form method="post" class="chat-input-row" id="chatForm">
+        <?= csrfField() ?>
         <input type="hidden" name="action" value="send">
         <input type="text" name="message" id="chatMessageInput" placeholder="Type a message..." autocomplete="off" required>
         <button type="submit">Send</button>

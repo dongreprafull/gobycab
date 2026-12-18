@@ -3,5 +3,6 @@
 /uploads/reports/*
 !/uploads/reports/.gitkeep
 includes/db.local.php
+includes/oauth.local.php
 .env
 *.log

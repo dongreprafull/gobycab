@@ -3,6 +3,7 @@ require_once __DIR__ . '/_guard.php';
 require_once __DIR__ . '/_layout.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrfVerify();
     $vehicleId = (int) ($_POST['vehicle_id'] ?? 0);
     $action = $_POST['action'] ?? '';
     if ($action === 'approve') {
@@ -44,6 +45,12 @@ $vehicles = $stmt->fetchAll();
 
 adminTop('Vehicle Management', 'vehicles');
 ?>
+<?php if (!vehicleVerificationEnabled()): ?>
+    <div class="card notice">
+        Document verification is currently <strong>OFF</strong> &mdash; new vehicles are auto-approved without uploaded documents.
+        Turn it back on anytime from <a href="/admin/settings.php">Settings</a> once there's enough volume to justify manual review.
+    </div>
+<?php endif; ?>
 <form method="get" class="admin-filters">
     <input type="text" name="q" placeholder="Search registration number" value="<?= h($q) ?>">
     <select name="status">
@@ -75,6 +82,7 @@ adminTop('Vehicle Management', 'vehicles');
         </td>
         <td>
             <form method="post" class="inline-form">
+                <?= csrfField() ?>
                 <input type="hidden" name="vehicle_id" value="<?= $v['id'] ?>">
                 <input type="date" name="permit_expiry" value="<?= h($v['permit_expiry'] ?? '') ?>">
                 <button name="action" value="set_expiry">Save</button>
@@ -82,19 +90,24 @@ adminTop('Vehicle Management', 'vehicles');
             <?= $expiryWarn ?>
         </td>
         <td>
-            <a href="/<?= h($v['permit_doc_path']) ?>" target="_blank">Permit</a> ·
-            <a href="/<?= h($v['rc_doc_path']) ?>" target="_blank">RC</a> ·
-            <a href="/<?= h($v['dl_doc_path']) ?>" target="_blank">DL</a> ·
-            <a href="/<?= h($v['vehicle_photo_path']) ?>" target="_blank">Photo</a>
+            <?php if ($v['permit_doc_path']): ?>
+                <a href="/<?= h($v['permit_doc_path']) ?>" target="_blank">Permit</a> ·
+                <a href="/<?= h($v['rc_doc_path']) ?>" target="_blank">RC</a> ·
+                <a href="/<?= h($v['dl_doc_path']) ?>" target="_blank">DL</a> ·
+                <a href="/<?= h($v['vehicle_photo_path']) ?>" target="_blank">Photo</a>
+            <?php else: ?>
+                <span class="muted">No documents (auto-approved)</span>
+            <?php endif; ?>
         </td>
         <td>
-            <form method="post" class="inline-form"><input type="hidden" name="vehicle_id" value="<?= $v['id'] ?>"><button name="action" value="approve">Approve</button></form>
+            <form method="post" class="inline-form"><?= csrfField() ?><input type="hidden" name="vehicle_id" value="<?= $v['id'] ?>"><button name="action" value="approve">Approve</button></form>
             <form method="post" class="inline-form">
+                <?= csrfField() ?>
                 <input type="hidden" name="vehicle_id" value="<?= $v['id'] ?>">
                 <input type="text" name="reason" placeholder="Reason">
                 <button name="action" value="reject">Reject</button>
             </form>
-            <form method="post" class="inline-form"><input type="hidden" name="vehicle_id" value="<?= $v['id'] ?>"><button name="action" value="suspend">Suspend</button></form>
+            <form method="post" class="inline-form"><?= csrfField() ?><input type="hidden" name="vehicle_id" value="<?= $v['id'] ?>"><button name="action" value="suspend">Suspend</button></form>
         </td>
     </tr>
 <?php endforeach; ?>

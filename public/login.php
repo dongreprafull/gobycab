@@ -1,67 +1,26 @@
 <?php
 require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/../includes/oauth.php';
 
-$step = $_GET['step'] ?? 'mobile';
-$error = '';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (isset($_POST['mobile']) && !isset($_POST['otp'])) {
-        // Step 1: request OTP
-        $mobile = trim($_POST['mobile']);
-        if (!preg_match('/^[6-9]\d{9}$/', $mobile)) {
-            $error = 'Please enter a valid 10-digit mobile number.';
-        } else {
-            $otp = (string) random_int(100000, 999999);
-            $stmt = $pdo->prepare(
-                'INSERT INTO otp_requests (mobile, otp_code, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE))'
-            );
-            $stmt->execute([$mobile, $otp]);
-
-            // TODO: integrate a real SMS gateway (MSG91 / Twilio / etc.) here.
-            // For now the OTP is only shown on-screen (dev mode) so the flow
-            // can be tested end-to-end before an SMS provider is wired up.
-            $_SESSION['pending_mobile'] = $mobile;
-            $_SESSION['dev_otp_preview'] = $otp;
-            $step = 'otp';
-        }
-    } elseif (isset($_POST['otp'])) {
-        // Step 2: verify OTP
-        $mobile = $_SESSION['pending_mobile'] ?? '';
-        $otp = trim($_POST['otp']);
-        $stmt = $pdo->prepare(
-            "SELECT * FROM otp_requests WHERE mobile = ? AND otp_code = ? AND verified = 0
-             AND expires_at >= NOW() ORDER BY id DESC LIMIT 1"
-        );
-        $stmt->execute([$mobile, $otp]);
-        $row = $stmt->fetch();
-
-        if (!$row) {
-            $error = 'Incorrect or expired OTP.';
-            $step = 'otp';
-        } else {
-            $pdo->prepare('UPDATE otp_requests SET verified = 1 WHERE id = ?')->execute([$row['id']]);
-
-            $stmt = $pdo->prepare('SELECT * FROM users WHERE mobile = ?');
-            $stmt->execute([$mobile]);
-            $user = $stmt->fetch();
-
-            if (!$user) {
-                $stmt = $pdo->prepare(
-                    "INSERT INTO users (name, mobile, password_hash) VALUES ('', ?, '')"
-                );
-                $stmt->execute([$mobile]);
-                $userId = (int) $pdo->lastInsertId();
-                $_SESSION['user_id'] = $userId;
-                unset($_SESSION['pending_mobile'], $_SESSION['dev_otp_preview']);
-                redirect('/public/complete_profile.php');
-            }
-
-            $_SESSION['user_id'] = (int) $user['id'];
-            unset($_SESSION['pending_mobile'], $_SESSION['dev_otp_preview']);
-            redirect('/public/index.php');
-        }
-    }
+if (currentUserId()) {
+    redirect('/public/index.php');
 }
+
+// A short-lived random "state" value, bound to this session, is sent to
+// Google/Facebook and checked again on the way back -- this is what stops
+// an attacker from forging a login callback (OAuth's equivalent of a CSRF
+// token for the login flow itself).
+$state = bin2hex(random_bytes(16));
+$_SESSION['oauth_state'] = $state;
+
+$googleUrl = googleLoginConfigured()
+    ? googleAuthUrl(siteBaseUrl() . '/public/auth_google_callback.php', $state)
+    : null;
+$facebookUrl = facebookLoginConfigured()
+    ? facebookAuthUrl(siteBaseUrl() . '/public/auth_facebook_callback.php', $state)
+    : null;
+
+$error = $_GET['error'] ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -77,22 +36,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <?php if ($error): ?><p class="error"><?= h($error) ?></p><?php endif; ?>
 
-    <?php if ($step === 'mobile'): ?>
-        <form method="post">
-            <label>Mobile number</label>
-            <input type="tel" name="mobile" maxlength="10" placeholder="10-digit mobile" required>
-            <button type="submit">Send OTP</button>
-        </form>
-    <?php else: ?>
-        <form method="post">
-            <label>Enter OTP sent to <?= h($_SESSION['pending_mobile'] ?? '') ?></label>
-            <input type="text" name="otp" maxlength="6" required>
-            <button type="submit">Verify & Continue</button>
-        </form>
-        <?php if (!empty($_SESSION['dev_otp_preview'])): ?>
-            <p class="dev-note">DEV MODE (no SMS gateway yet) — OTP: <strong><?= h($_SESSION['dev_otp_preview']) ?></strong></p>
+    <div class="oauth-buttons">
+        <?php if ($googleUrl): ?>
+            <a href="<?= h($googleUrl) ?>" class="nav-btn oauth-btn oauth-btn-google">Continue with Google</a>
+        <?php else: ?>
+            <p class="muted">Google login coming soon.</p>
         <?php endif; ?>
-    <?php endif; ?>
+
+        <?php if ($facebookUrl): ?>
+            <a href="<?= h($facebookUrl) ?>" class="nav-btn oauth-btn oauth-btn-facebook">Continue with Facebook</a>
+        <?php else: ?>
+            <p class="muted">Facebook login coming soon.</p>
+        <?php endif; ?>
+    </div>
+
+    <p class="muted" style="margin-top:16px;font-size:12px;">
+        By continuing you agree to GoByCab's Terms &amp; Privacy Policy.
+    </p>
 </div>
 </body>
 </html>

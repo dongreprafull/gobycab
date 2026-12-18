@@ -1,13 +1,50 @@
 <?php
 require_once __DIR__ . '/db.php';
 
+// Production error handling: never show stack traces / file paths to
+// visitors (set GOBYCAB_DEBUG=1 in your local env to see errors while
+// developing). Real errors still go to the PHP error log either way.
+if (!getenv('GOBYCAB_DEBUG')) {
+    ini_set('display_errors', '0');
+    ini_set('display_startup_errors', '0');
+    error_reporting(E_ALL);
+}
+
 if (session_status() === PHP_SESSION_NONE) {
+    // Harden the session cookie before starting the session: HttpOnly stops
+    // JavaScript (incl. an XSS payload) from reading it, Secure stops it
+    // ever being sent over plain HTTP, SameSite=Lax stops it being sent on
+    // cross-site POSTs (the main CSRF delivery vector), and a short-ish
+    // lifetime limits the damage of a stolen cookie.
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'domain' => '',
+        'secure' => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_name('gbc_sid');
     session_start();
 }
+
+require_once __DIR__ . '/security.php';
 
 /** Currently logged-in user id, or null. */
 function currentUserId(): ?int {
     return $_SESSION['user_id'] ?? null;
+}
+
+/**
+ * Logs a user in. Regenerates the session id first (session fixation
+ * protection: an attacker who handed the victim a pre-known session id
+ * before login can't ride along after it).
+ */
+function establishSession(int $userId): void {
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = $userId;
 }
 
 function requireLogin(): void {
@@ -51,6 +88,18 @@ function perSeatChargeEnabled(): bool {
 
 function perSeatChargeRate(): float {
     return (float) getSetting('per_seat_charge_rate', '49.00');
+}
+
+/**
+ * Document upload + manual admin verification for a vehicle is turned OFF
+ * for now (early-growth phase: fewer signup hoops). Flip
+ * vehicle_verification_enabled back to '1' in Settings once there are
+ * enough users that manual document checks are worth the friction again --
+ * no code change needed, admin/vehicles.php and add_vehicle.php both read
+ * this flag.
+ */
+function vehicleVerificationEnabled(): bool {
+    return getSetting('vehicle_verification_enabled', '0') === '1';
 }
 
 /* ---------------- Cancellation-penalty rule ---------------------

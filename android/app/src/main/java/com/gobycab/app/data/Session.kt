@@ -101,7 +101,7 @@ class Session(private val context: Context) {
             it[Keys.TOKEN] = token
             it[Keys.USER_ID] = user.id
             it[Keys.USER_NAME] = user.name
-            it[Keys.USER_MOBILE] = user.mobile
+            it[Keys.USER_MOBILE] = user.mobile ?: ""
             it[Keys.IS_ADMIN] = user.is_admin
         }
     }
@@ -109,7 +109,7 @@ class Session(private val context: Context) {
     suspend fun updateUser(user: User) {
         context.dataStore.edit {
             it[Keys.USER_NAME] = user.name
-            it[Keys.USER_MOBILE] = user.mobile
+            it[Keys.USER_MOBILE] = user.mobile ?: ""
             it[Keys.IS_ADMIN] = user.is_admin
         }
     }

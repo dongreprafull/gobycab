@@ -21,6 +21,11 @@ function adminNavItems(): array {
 
 function adminTop(string $title, string $active): void {
     global $admin;
+    // Buffer the page body so adminBottom() can auto-inject a CSRF hidden
+    // field into every <form> on the page -- one place to secure every
+    // admin form, instead of editing each one by hand. _guard.php (loaded
+    // by every admin page before this) verifies that token on any POST.
+    ob_start();
     ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -55,4 +60,7 @@ function adminBottom(): void {
 </body>
 </html>
 <?php
+    $html = ob_get_clean();
+    $html = preg_replace('/(<form\b[^>]*>)/i', '$1' . csrfField(), $html);
+    echo $html;
 }
