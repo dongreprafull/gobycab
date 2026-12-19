@@ -8,6 +8,7 @@
   <rect x="280" y="505" width="60" height="10" rx="5" fill="#FFD400"/>
   <rect x="620" y="505" width="60" height="10" rx="5" fill="#FFD400"/>
   <rect x="740" y="505" width="60" height="10" rx="5" fill="#FFD400"/>
+  
   <!-- van body -->
   <g>
     <rect x="260" y="300" width="420" height="160" rx="26" fill="#1A1A1A"/>
@@ -20,18 +21,49 @@
     <circle cx="600" cy="470" r="38" fill="#1A1A1A"/>
     <circle cx="600" cy="470" r="15" fill="#FFF6D9"/>
   </g>
+  
+  <g opacity="0.85">
+    <circle cx="350" cy="382" r="15" fill="#B9742F"/>
+    <path d="M332,398 q18,-16 36,0 l0,10 l-36,0 z" fill="#B9742F"/>
+    <circle cx="470" cy="382" r="15" fill="#5B3A22"/>
+    <path d="M452,398 q18,-16 36,0 l0,10 l-36,0 z" fill="#5B3A22"/>
+  </g>
   <!-- route pin -->
   <g transform="translate(700,160)">
     <path d="M40 0C18 0 0 18 0 40c0 32 40 70 40 70s40-38 40-70C80 18 62 0 40 0z" fill="#1A1A1A"/>
     <circle cx="40" cy="40" r="18" fill="#FFD400"/>
   </g>
-  <!-- two passenger silhouettes waiting -->
-  <g transform="translate(110,340)">
-    <circle cx="30" cy="20" r="20" fill="#1A1A1A"/>
-    <path d="M0 120c0-33 60-33 60 0v20H0z" fill="#1A1A1A"/>
-  </g>
-  <g transform="translate(165,355)">
-    <circle cx="25" cy="18" r="18" fill="#2B2B2B"/>
-    <path d="M0 108c0-30 54-30 54 0v22H0z" fill="#2B2B2B"/>
-  </g>
+  <!-- two travellers walking up to share the ride -->
+  <g transform="translate(70,465) scale(1.35,1.35)">
+<rect x="18" y="-50" width="16" height="50" rx="8" fill="#2B2B2B"/>
+<rect x="38" y="-50" width="16" height="50" rx="8" fill="#2B2B2B"/>
+<ellipse cx="24" cy="2" rx="13" ry="6" fill="#1A1A1A"/>
+<ellipse cx="48" cy="2" rx="13" ry="6" fill="#1A1A1A"/>
+<rect x="12" y="-110" width="48" height="64" rx="20" fill="#FFD400"/>
+<rect x="2" y="-104" width="14" height="50" rx="7" fill="#8D5524"/>
+<g transform="rotate(-165 63 -104)"><rect x="56" y="-104" width="14" height="50" rx="7" fill="#8D5524"/></g>
+<rect x="30" y="-118" width="12" height="12" fill="#8D5524"/>
+<circle cx="36" cy="-140" r="22" fill="#8D5524"/>
+<path d="M13,-140 Q13,-166 36,-166 Q59,-166 59,-140 Q50,-150 36,-150 Q22,-150 13,-140 Z" fill="#1A1A1A"/>
+<circle cx="29" cy="-138" r="2.3" fill="#1A1A1A"/>
+<circle cx="43" cy="-138" r="2.3" fill="#1A1A1A"/>
+<path d="M29 -129 q7 6 14 0" stroke="#1A1A1A" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+</g>
+  <g transform="translate(260,465) scale(1.35,1.35)">
+<rect x="18" y="-50" width="16" height="50" rx="8" fill="#1A1A1A"/>
+<rect x="38" y="-50" width="16" height="50" rx="8" fill="#1A1A1A"/>
+<ellipse cx="24" cy="2" rx="13" ry="6" fill="#1A1A1A"/>
+<ellipse cx="48" cy="2" rx="13" ry="6" fill="#1A1A1A"/>
+<rect x="12" y="-110" width="48" height="64" rx="20" fill="#2B2B2B"/>
+<rect x="2" y="-100" width="13" height="46" rx="6.5" fill="#F2C19A"/>
+<rect x="-18" y="-92" width="26" height="30" rx="7" fill="#FFD400" stroke="#1A1A1A" stroke-width="3"/>
+<rect x="-9" y="-104" width="10" height="14" rx="5" fill="none" stroke="#1A1A1A" stroke-width="3"/>
+<rect x="56" y="-104" width="14" height="50" rx="7" fill="#F2C19A"/>
+<rect x="30" y="-118" width="12" height="12" fill="#F2C19A"/>
+<circle cx="36" cy="-140" r="22" fill="#F2C19A"/>
+<path d="M13,-140 Q13,-166 36,-166 Q59,-166 59,-140 Q50,-150 36,-150 Q22,-150 13,-140 Z" fill="#4A2E1E"/>
+<circle cx="29" cy="-138" r="2.3" fill="#1A1A1A"/>
+<circle cx="43" cy="-138" r="2.3" fill="#1A1A1A"/>
+<path d="M29 -129 q7 6 14 0" stroke="#1A1A1A" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+</g>
 </svg>

@@ -20,7 +20,7 @@ if (!$footerCities) {
             <h4>Travel With Carpool</h4>
             <ul>
                 <?php foreach ($footerRoutes as $r): ?>
-                    <li><a href="/public/index.php?from_city=<?= urlencode($r['from_city']) ?>&amp;to_city=<?= urlencode($r['to_city']) ?>"><?= h($r['from_city']) ?> &rarr; <?= h($r['to_city']) ?></a></li>
+                    <li><a href="/index.php?from_city=<?= urlencode($r['from_city']) ?>&amp;to_city=<?= urlencode($r['to_city']) ?>"><?= h($r['from_city']) ?> &rarr; <?= h($r['to_city']) ?></a></li>
                 <?php endforeach; ?>
             </ul>
         </div>
@@ -28,20 +28,20 @@ if (!$footerCities) {
             <h4>Popular Destinations</h4>
             <ul>
                 <?php foreach ($footerCities as $c): ?>
-                    <li><a href="/public/index.php?to_city=<?= urlencode($c) ?>"><?= h($c) ?></a></li>
+                    <li><a href="/index.php?to_city=<?= urlencode($c) ?>"><?= h($c) ?></a></li>
                 <?php endforeach; ?>
             </ul>
         </div>
         <div>
             <h4>Find Out More</h4>
             <ul>
-                <li><a href="/public/page.php?slug=about">Who We Are</a></li>
-                <li><a href="/public/page.php?slug=safety">Safety Information</a></li>
-                <li><a href="/public/page.php?slug=cancellation">Cancellation Policy</a></li>
-                <li><a href="/public/page.php?slug=terms">Terms &amp; Conditions</a></li>
-                <li><a href="/public/page.php?slug=privacy">Privacy Policy</a></li>
-                <li><a href="/public/page.php?slug=data-deletion">Data Deletion</a></li>
-                <li><a href="/public/report.php">Report a Vehicle</a></li>
+                <li><a href="/page.php?slug=about">Who We Are</a></li>
+                <li><a href="/page.php?slug=safety">Safety Information</a></li>
+                <li><a href="/page.php?slug=cancellation">Cancellation Policy</a></li>
+                <li><a href="/page.php?slug=terms">Terms &amp; Conditions</a></li>
+                <li><a href="/page.php?slug=privacy">Privacy Policy</a></li>
+                <li><a href="/page.php?slug=data-deletion">Data Deletion</a></li>
+                <li><a href="/report.php">Report a Vehicle</a></li>
             </ul>
         </div>
     </div>

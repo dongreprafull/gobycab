@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $updateSeat->execute([$bookingId, $sid]);
                 }
                 $pdo->commit();
-                redirect('/public/my_bookings.php?booked=1');
+                redirect('/my_bookings.php?booked=1');
             }
         } catch (Exception $e) {
             $pdo->rollBack();

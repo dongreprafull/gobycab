@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ->execute([$bookingId, $userId, $kind]);
         }
     }
-    redirect('/public/chat.php?booking_id=' . $bookingId);
+    redirect('/chat.php?booking_id=' . $bookingId);
 }
 
 $stmt = $pdo->prepare(
@@ -92,7 +92,7 @@ $otherMobile = $phoneStatus === 'approved' ? ($isDriver ? $booking['passenger_mo
 <?php include __DIR__ . '/_nav.php'; ?>
 
 <div class="card chat-card">
-    <a href="/public/my_bookings.php" class="muted">&larr; Back to My Rides</a>
+    <a href="/my_bookings.php" class="muted">&larr; Back to My Rides</a>
     <h1>Chat with <?= h($otherName) ?></h1>
     <p class="muted"><?= h($booking['from_city']) ?> &rarr; <?= h($booking['to_city']) ?> on <?= h($booking['ride_date']) ?></p>
 
@@ -239,7 +239,7 @@ $otherMobile = $phoneStatus === 'approved' ? ($isDriver ? $booking['passenger_mo
 
     function poll() {
         var afterId = messagesEl.dataset.lastId || 0;
-        fetch('/public/chat_poll.php?booking_id=' + bookingId + '&after_id=' + afterId)
+        fetch('/chat_poll.php?booking_id=' + bookingId + '&after_id=' + afterId)
             .then(function (r) { return r.json(); })
             .then(function (data) {
                 if (!data.ok) return;

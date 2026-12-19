@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blockedForDues && !$blockedForCan
             }
 
             $pdo->commit();
-            redirect('/public/my_bookings.php?posted=1');
+            redirect('/my_bookings.php?posted=1');
         } catch (Exception $e) {
             $pdo->rollBack();
             $error = 'Could not post the ride, please try again.';
@@ -97,13 +97,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blockedForDues && !$blockedForCan
     <?php if ($blockedForDues): ?>
         <p class="error">Aapka pichla due <strong>&#8377;<?= number_format($dueAmount, 2) ?></strong> clear nahi hua hai.
         Jab tak due clear nahi hota, nayi ride post nahi kar sakte.
-        <a href="/public/dues.php">Clear due for next ride &rarr;</a></p>
+        <a href="/dues.php">Clear due for next ride &rarr;</a></p>
     <?php elseif ($blockedForCancellations): ?>
         <p class="error">Aapne aaj 2 baar cancel kiya hai. Is wajah se aaj koi nayi ride post nahi kar sakte.
         Kal phir se try karo.</p>
     <?php elseif (!$vehicles): ?>
         <p class="error">Koi approved tourist-permit vehicle nahi mili aapke account mein.
-        <a href="/public/add_vehicle.php">Vehicle register karo</a> aur admin verification ka wait karo.</p>
+        <a href="/add_vehicle.php">Vehicle register karo</a> aur admin verification ka wait karo.</p>
     <?php else: ?>
         <?php if ($error): ?><p class="error"><?= h($error) ?></p><?php endif; ?>
         <form method="post">

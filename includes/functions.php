@@ -50,7 +50,7 @@ function establishSession(int $userId): void {
 
 function requireLogin(): void {
     if (!currentUserId()) {
-        header('Location: /public/login.php');
+        header('Location: /login.php');
         exit;
     }
 }

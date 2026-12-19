@@ -7,6 +7,18 @@
     RewriteCond %{HTTPS} off
     RewriteCond %{HTTP:X-Forwarded-Proto} !https
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # The app's PHP pages physically live under public/, but visitors should never
+    # see "/public" in the address bar. If anyone still hits an old "/public/..."
+    # link (bookmark, old link, etc.) send them to the clean URL instead.
+    RewriteCond %{THE_REQUEST} \s/public/(\S*)\s
+    RewriteRule ^ /%1 [L,R=301]
+
+    # Transparently serve the matching file from public/ for the clean URL,
+    # without changing what's shown in the browser.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^([a-zA-Z0-9_\-]+\.php)$ public/$1 [L]
 </IfModule>
 
 <IfModule mod_headers.c>

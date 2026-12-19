@@ -3,17 +3,17 @@
 $user = currentUser();
 ?>
 <nav class="nav">
-    <a href="/public/index.php" class="brand">🚕 GoByCab</a>
+    <a href="/index.php" class="brand">🚕 GoByCab</a>
 
     <div class="nav-links">
-        <a href="/public/index.php">Find a Ride</a>
-        <a href="/public/post_ride.php">Post a Ride</a>
-        <a href="/public/my_bookings.php">My Rides</a>
+        <a href="/index.php">Find a Ride</a>
+        <a href="/post_ride.php">Post a Ride</a>
+        <a href="/my_bookings.php">My Rides</a>
         <?php if ($user): ?>
-            <a href="/public/my_bookings.php" id="navChatLink">Messages <span id="navChatBadge" class="chat-badge" style="display:none"></span></a>
+            <a href="/my_bookings.php" id="navChatLink">Messages <span id="navChatBadge" class="chat-badge" style="display:none"></span></a>
         <?php endif; ?>
-        <a href="/public/report.php">Report a Vehicle</a>
-        <?php if ($user): ?><a href="/public/profile.php">My Profile</a><?php endif; ?>
+        <a href="/report.php">Report a Vehicle</a>
+        <?php if ($user): ?><a href="/profile.php">My Profile</a><?php endif; ?>
         <?php if ($user && !empty($user['is_admin'])): ?>
             <a href="/admin/index.php" class="nav-admin">Admin Panel</a>
         <?php endif; ?>
@@ -21,10 +21,10 @@ $user = currentUser();
 
     <div class="nav-auth">
         <?php if ($user): ?>
-            <a href="/public/profile.php" class="nav-user">Hi, <?= h($user['name'] ?: ($user['mobile'] ?: ($user['email'] ?: 'there'))) ?></a>
-            <a href="/public/logout.php" class="nav-btn nav-btn-ghost">Logout</a>
+            <a href="/profile.php" class="nav-user">Hi, <?= h($user['name'] ?: ($user['mobile'] ?: ($user['email'] ?: 'there'))) ?></a>
+            <a href="/logout.php" class="nav-btn nav-btn-ghost">Logout</a>
         <?php else: ?>
-            <a href="/public/login.php" class="nav-btn nav-btn-login">
+            <a href="/login.php" class="nav-btn nav-btn-login">
                 <span class="nav-btn-icon">👤</span> Login
             </a>
         <?php endif; ?>
@@ -67,7 +67,7 @@ $user = currentUser();
     }
 
     function poll() {
-        fetch('/public/unread_poll.php')
+        fetch('/unread_poll.php')
             .then(function (r) { return r.json(); })
             .then(function (data) {
                 if (!data.ok) return;

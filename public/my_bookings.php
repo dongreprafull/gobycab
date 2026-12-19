@@ -149,7 +149,7 @@ $unreadByBooking = unreadCountsForBookings($allBookingIds, $userId);
             <strong><?= h($ride['from_city']) ?> &rarr; <?= h($ride['to_city']) ?></strong>
             (<?= h($ride['ride_date']) ?>, <?= h($ride['status']) ?>)
             <?php if (in_array($ride['status'], ['live', 'full'], true)): ?>
-                <a href="/public/edit_ride.php?id=<?= $ride['id'] ?>" class="btn-chat">Edit</a>
+                <a href="/edit_ride.php?id=<?= $ride['id'] ?>" class="btn-chat">Edit</a>
                 <form method="post" class="inline-form" onsubmit="return confirm('Cancel this ride? This cannot be undone.');">
                     <?= csrfField() ?>
                     <input type="hidden" name="action" value="cancel_ride">
@@ -163,7 +163,7 @@ $unreadByBooking = unreadCountsForBookings($allBookingIds, $userId);
                     <?= h($b['passenger_name']) ?> &mdash; <?= $b['seats_booked'] ?> seat(s), &#8377;<?= number_format($b['total_fare'], 2) ?>
                     &mdash; status: <strong><?= h($b['status']) ?></strong>
                     <?php if (in_array($b['status'], ['pending', 'accepted', 'completed'], true)): ?>
-                        <a href="/public/chat.php?booking_id=<?= $b['id'] ?>" class="btn-chat">Chat<?php if (!empty($unreadByBooking[$b['id']])): ?> <span class="chat-badge"><?= $unreadByBooking[$b['id']] ?></span><?php endif; ?></a>
+                        <a href="/chat.php?booking_id=<?= $b['id'] ?>" class="btn-chat">Chat<?php if (!empty($unreadByBooking[$b['id']])): ?> <span class="chat-badge"><?= $unreadByBooking[$b['id']] ?></span><?php endif; ?></a>
                     <?php endif; ?>
                     <?php if ($b['status'] === 'pending'): ?>
                         <form method="post" class="inline-form">
@@ -208,7 +208,7 @@ $unreadByBooking = unreadCountsForBookings($allBookingIds, $userId);
             &mdash; <?= $b['seats_booked'] ?> seat(s), &#8377;<?= number_format($b['total_fare'], 2) ?>
             &mdash; driver: <?= h($b['driver_name']) ?> &mdash; status: <strong><?= h($b['status']) ?></strong>
             <?php if (in_array($b['status'], ['pending', 'accepted', 'completed'], true)): ?>
-                <a href="/public/chat.php?booking_id=<?= $b['id'] ?>" class="btn-chat">Chat<?php if (!empty($unreadByBooking[$b['id']])): ?> <span class="chat-badge"><?= $unreadByBooking[$b['id']] ?></span><?php endif; ?></a>
+                <a href="/chat.php?booking_id=<?= $b['id'] ?>" class="btn-chat">Chat<?php if (!empty($unreadByBooking[$b['id']])): ?> <span class="chat-badge"><?= $unreadByBooking[$b['id']] ?></span><?php endif; ?></a>
             <?php endif; ?>
 
             <?php if (in_array($b['status'], ['pending', 'accepted'], true)): ?>

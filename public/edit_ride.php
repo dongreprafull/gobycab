@@ -54,7 +54,7 @@ if ($isPost) {
                 'UPDATE rides SET from_city = ?, to_city = ?, via_stops = ?, ride_date = ?, departure_time = ?, price_per_seat = ?, ac_type = ? WHERE id = ?'
             )->execute([$fromCityResolved, $toCityResolved, $viaStops ?: null, $rideDate, $departureTime, $price, $acType, $rideId]);
 
-            redirect('/public/my_bookings.php?edited=1');
+            redirect('/my_bookings.php?edited=1');
         }
     }
 }
@@ -82,7 +82,7 @@ if ($isPost) {
                 Cancel this ride and post a new one instead.
             <?php endif; ?>
         </p>
-        <p><a href="/public/my_bookings.php">&larr; Back to My Rides</a></p>
+        <p><a href="/my_bookings.php">&larr; Back to My Rides</a></p>
     <?php else: ?>
         <form method="post">
             <?= csrfField() ?>

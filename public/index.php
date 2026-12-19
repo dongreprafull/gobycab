@@ -95,7 +95,7 @@ if (!$popularRoutes) {
     <p class="muted">No rides found for <?= $seats ?> seat<?= $seats > 1 ? 's' : '' ?>. Try again later or post your own ride.</p>
 <?php endif; ?>
 <?php foreach ($rides as $ride): ?>
-    <a class="ride-card" href="/public/ride_details.php?id=<?= $ride['id'] ?>">
+    <a class="ride-card" href="/ride_details.php?id=<?= $ride['id'] ?>">
         <div class="ride-route"><?= h($ride['from_city']) ?> &rarr; <?= h($ride['to_city']) ?></div>
         <div class="ride-meta">
             <?= h($ride['ride_date']) ?> at <?= h(substr($ride['departure_time'], 0, 5)) ?>
@@ -136,11 +136,11 @@ if (!$popularRoutes) {
     <h2>Top Carpool Routes</h2>
     <div class="route-chips">
         <?php foreach ($popularRoutes as $r): ?>
-            <a class="route-chip" href="/public/index.php?from_city=<?= urlencode($r['from_city']) ?>&amp;to_city=<?= urlencode($r['to_city']) ?>">
+            <a class="route-chip" href="/index.php?from_city=<?= urlencode($r['from_city']) ?>&amp;to_city=<?= urlencode($r['to_city']) ?>">
                 <?= h($r['from_city']) ?> &rarr; <?= h($r['to_city']) ?>
             </a>
         <?php endforeach; ?>
-        <a class="route-chip route-chip-more" href="/public/index.php">More carpool rides</a>
+        <a class="route-chip route-chip-more" href="/index.php">More carpool rides</a>
     </div>
 </section>
 
@@ -149,7 +149,7 @@ if (!$popularRoutes) {
     <div class="content-text">
         <h2>Never Miss a Ride!</h2>
         <p>Set your route once and GoByCab lets you know the moment a matching ride is posted, so you can grab a seat before it's gone.</p>
-        <a class="btn-cta" href="/public/index.php">Find a Ride</a>
+        <a class="btn-cta" href="/index.php">Find a Ride</a>
     </div>
 </section>
 
@@ -158,7 +158,7 @@ if (!$popularRoutes) {
     <div class="content-text">
         <h2>Share Your Ride. Cut Your Costs.</h2>
         <p>Already driving a tourist-permit vehicle on that route? Post your trip, fill empty seats, and let your passengers share the fuel and toll cost with you.</p>
-        <a class="btn-cta" href="/public/post_ride.php">Share Your Ride</a>
+        <a class="btn-cta" href="/post_ride.php">Share Your Ride</a>
     </div>
 </section>
 

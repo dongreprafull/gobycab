@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $stmt = $pdo->prepare('UPDATE users SET name = ?, mobile = ? WHERE id = ?');
             $stmt->execute([$name, $mobile, currentUserId()]);
-            redirect('/public/index.php');
+            redirect('/index.php');
         }
     }
 }

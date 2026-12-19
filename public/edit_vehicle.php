@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <button type="submit">Save Changes</button>
     </form>
-    <p><a href="/public/profile.php">&larr; Back to My Profile</a></p>
+    <p><a href="/profile.php">&larr; Back to My Profile</a></p>
 </div>
 </body>
 </html>

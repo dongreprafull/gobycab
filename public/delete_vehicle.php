@@ -5,7 +5,7 @@ requireLogin();
 $userId = currentUserId();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    redirect('/public/profile.php');
+    redirect('/profile.php');
 }
 
 csrfVerify();
@@ -16,7 +16,7 @@ $stmt->execute([$vehicleId, $userId]);
 $vehicle = $stmt->fetch();
 
 if (!$vehicle) {
-    redirect('/public/profile.php?error=notfound');
+    redirect('/profile.php?error=notfound');
 }
 
 $rideCheck = $pdo->prepare('SELECT COUNT(*) AS c FROM rides WHERE vehicle_id = ?');
@@ -24,7 +24,7 @@ $rideCheck->execute([$vehicleId]);
 $hasRides = (int) $rideCheck->fetch()['c'] > 0;
 
 if ($hasRides) {
-    redirect('/public/profile.php?error=hasrides');
+    redirect('/profile.php?error=hasrides');
 }
 
 // Clean up uploaded documents, if any, before removing the row.
@@ -44,4 +44,4 @@ if ((int) $remaining->fetch()['c'] === 0) {
     $pdo->prepare('UPDATE users SET can_post_rides = 0 WHERE id = ?')->execute([$userId]);
 }
 
-redirect('/public/profile.php?deleted=1');
+redirect('/profile.php?deleted=1');

@@ -76,7 +76,7 @@ if (($_GET['error'] ?? '') === 'hasrides') {
 
 <div class="card">
     <h2>My Vehicles</h2>
-    <p><a href="/public/add_vehicle.php" class="btn-chat">+ Add a new vehicle</a></p>
+    <p><a href="/add_vehicle.php" class="btn-chat">+ Add a new vehicle</a></p>
 
     <?php if (!$vehicles): ?>
         <p class="muted">You haven't registered any vehicles yet.</p>
@@ -91,8 +91,8 @@ if (($_GET['error'] ?? '') === 'hasrides') {
                 <br><span class="muted">Reason: <?= h($v['rejection_reason']) ?></span>
             <?php endif; ?>
             <br>
-            <a href="/public/edit_vehicle.php?id=<?= $v['id'] ?>" class="btn-chat">Edit</a>
-            <form method="post" action="/public/delete_vehicle.php" class="inline-form" onsubmit="return confirm('Delete this vehicle? This cannot be undone.');">
+            <a href="/edit_vehicle.php?id=<?= $v['id'] ?>" class="btn-chat">Edit</a>
+            <form method="post" action="/delete_vehicle.php" class="inline-form" onsubmit="return confirm('Delete this vehicle? This cannot be undone.');">
                 <?= csrfField() ?>
                 <input type="hidden" name="vehicle_id" value="<?= $v['id'] ?>">
                 <button type="submit">Delete</button>

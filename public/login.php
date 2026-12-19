@@ -3,7 +3,7 @@ require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/oauth.php';
 
 if (currentUserId()) {
-    redirect('/public/index.php');
+    redirect('/index.php');
 }
 
 // A short-lived random "state" value, bound to this session, is sent to
