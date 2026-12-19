@@ -11,8 +11,12 @@
     # The app's PHP pages physically live under public/, but visitors should never
     # see "/public" in the address bar. If anyone still hits an old "/public/..."
     # link (bookmark, old link, etc.) send them to the clean URL instead.
-    RewriteCond %{THE_REQUEST} \s/public/(\S*)\s
-    RewriteRule ^ /%1 [L,R=301]
+    # Path and query string are captured separately and rejoined with an explicit
+    # "?" -- letting a backreference carry its own "?" (e.g. .../public/x.php?a=1
+    # as a single %1) isn't reliably re-split by mod_rewrite and 404s whenever a
+    # query string (like a Google/Facebook login's ?code=...&state=...) is present.
+    RewriteCond %{THE_REQUEST} \s/public/([^\s?]*)(\?[^\s]*)?\s
+    RewriteRule ^ /%1%2 [L,R=301]
 
     # Transparently serve the matching file from public/ for the clean URL,
     # without changing what's shown in the browser.
