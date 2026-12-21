@@ -12,8 +12,8 @@ android {
         applicationId = "com.gobycab.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4
-        versionName = "2.2"
+        versionCode = 5
+        versionName = "2.3"
         // Production domain.
         buildConfigField("String", "BASE_URL", "\"https://gobycab.in/\"")
 
